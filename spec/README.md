@@ -9,39 +9,50 @@
 - [ ] NPRG057 (Advanced .NET Programming II | Pokročilé programování pro .NET II)
 - [ ] NPRG064 (Programming user interfaces in .NET | Programování uživatelských rozhraní v .NET)
 
+
 ## Specification
 
-### Title (replace this heading with an actual title)
----
-(Remove this section.)
+### Desktop app for scheduling terrain assistants' shifts
 
-Give your project a meaningful title, i.e., several words that briefly describe what the project is about.
+#### Motivation:
+A company that helps older or disabled customers by having assistants who go to their homes and help them with their everyday needs. Those assistants also have special needs (shorter shifts, more frequent doctor visits, ...) so the company finds it difficult to schedule shifts for assistants. I want to help with that.
 
-These are considered good titles:
- - Task Scheduler with Recurring Events and Notifications
- - Personal Budget Tracker with Categorization and Reports
- - Maze Generator and Solver with Visual Animation
- - 2D Top-Down Shooter Game with Procedural Level Generation
+#### Structure:
+As an input, there will be an Excel spreadsheet with constraints on customer and employee requirements (length of shifts, breaks, holidays, ...). That data will be converted to an SQLite database. From that database I will create logical constraints for `Google OR tools` that will (hopefully) find a solution which will be converted back to database and create a new `.xlsx` file with the scheduled week. If something goes wrong, it should display a human-readable error in the app.
 
-On the other hand, these would not be good titles:
- - Game with Enemies
- - Project for Files
- - Tool for API
----
-(Replace this section with the actual specification.)
+#### Main Features:
+On every run a schedule for 1 week will be generated (or error showed to user)
 
-The actual specification follows. Make sure to thoroughly specify what your application will do and how. Most of the ReCodEx assignments are examples of detailed specifications. It is not necessary to explicitly specify every single corner case scenario. Here you can find a few bullets on what to describe:
- - Motivation: Why is the application useful (apart from getting credit for the course)?
- - Use case scenarios: Who will use this app? For what purpose?
- - Main Features: What does the application do? What buttons/options/arguments will be available?
- - UI/UX: How will the application look (CLI, TUI, GUI, Web, Library, ...)? How will the user interact with the application?
- - Persistence: Will there be some data stored somewhere? (SQL, TXT, JSON, ...)? What data will be stored?
- - Libraries/Technologies: What other libraries will be used, if any? (WinForms, WPF, ASP.NET, Unity, ...)
- - Testing: How will the application be tested? How will the functionality be evaluated?
+I know the scheduling problem is really computationally difficult, so I will try to get as accurate schedules as possible.
 
-Note that the specification is *binding*, i.e., you will be required to implement all features from the specification.
+#### UI/UX:
+For a simplistic interface, I chose a Windows 10,11 / Fedora, Gentoo (will probably work on more devices, but I have access only to these to test) desktop app. 
+In the base implementation, it will have:
 
----
-(Remove this section after integrating it into the specification.)
+- Select file button (or drag and drop) to specify Excel sheet with predefined structure of what are the customer/employee requirements.
 
-Note that passing the final project requirements for the advanced courses requires non-trivial usage of some of the C#/.NET features taught in those courses. Make sure to include the expected features used in the specification. For more information about these features, check the website of the relevant courses. If you are unsure whether the usage of a specific advanced feature is reasonable, ask your teacher.
+- Calculate schedule button that will try to calculate the schedule.
+
+For good experiance it will have overlay error messages that will tell the user why this schedule can't be computed and possibly suggest a fix. The `CP-SAT` OR tools uses can be run with Assumptions and can return message if they are not satisfied.
+
+#### Persistence:
+There is some global configuration set at begining: language preserences, law worker requirements for example that you have to have 30 min brak after 6 hour of work or some company-specific requirements.
+
+The app won't have any memory about previous computations. It will output a schedule each week independently.
+
+It might be a good heuristic to use the previous week as a reference on how to schedule the next one, but currently I'm not planning that.
+
+#### Libraries/Technologies:
+- UI framework: `Avalonia.`
+- Excel I/O: `ClosedXML`
+- SQLite: `Microsoft.Data.Sqlite`
+- Solver: `Google.OrTools`
+
+Maybe something for simplifying UI and language settings.
+
+
+
+#### Testing:
+
+Since the UI will be really simplistic, I would test that by hand. For the code itself, I will use `xUnit` on CI/CD for unit testing on the GitLab pipeline.
+
