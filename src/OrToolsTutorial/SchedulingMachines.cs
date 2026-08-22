@@ -1,39 +1,29 @@
-
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
 using Google.OrTools.Sat;
 
-public class SchedulingMachines
+namespace PatientVisitsScheduler.OrToolsTutorial;
+
+public static class SchedulingMachines
 {
-    private class AssignedTask : IComparable
+    private class AssignedTask(int jobId, int taskId, int start, int duration)
+        : IComparable
     {
-        public int jobID;
-        public int taskID;
-        public int start;
-        public int duration;
+        public readonly int JobId = jobId;
+        public readonly int TaskId = taskId;
+        public readonly int Start = start;
+        public readonly int Duration = duration;
 
-        public AssignedTask(int jobID, int taskID, int start, int duration)
-        {
-            this.jobID = jobID;
-            this.taskID = taskID;
-            this.start = start;
-            this.duration = duration;
-        }
-
-        public int CompareTo(object obj)
+        public int CompareTo(object? obj)
         {
             if (obj == null)
                 return 1;
 
-            AssignedTask otherTask = obj as AssignedTask;
+            AssignedTask? otherTask = obj as AssignedTask;
             if (otherTask != null)
             {
-                if (this.start != otherTask.start)
-                    return this.start.CompareTo(otherTask.start);
+                if (this.Start != otherTask.Start)
+                    return this.Start.CompareTo(otherTask.Start);
                 else
-                    return this.duration.CompareTo(otherTask.duration);
+                    return this.Duration.CompareTo(otherTask.Duration);
             }
             else
                 throw new ArgumentException("Object is not a Temperature");
@@ -92,17 +82,17 @@ public class SchedulingMachines
         Dictionary<Tuple<int, int>, Tuple<IntVar, IntVar, IntervalVar>> allTasks =
             new Dictionary<Tuple<int, int>, Tuple<IntVar, IntVar, IntervalVar>>(); // (start, end, duration)
         Dictionary<int, List<IntervalVar>> machineToIntervals = new Dictionary<int, List<IntervalVar>>();
-        for (int jobID = 0; jobID < allJobs.Count(); ++jobID)
+        for (int jobId = 0; jobId < allJobs.Count(); ++jobId)
         {
-            var job = allJobs[jobID];
-            for (int taskID = 0; taskID < job.Count(); ++taskID)
+            var job = allJobs[jobId];
+            for (int taskId = 0; taskId < job.Count(); ++taskId)
             {
-                var task = job[taskID];
-                String suffix = $"_{jobID}_{taskID}";
+                var task = job[taskId];
+                String suffix = $"_{jobId}_{taskId}";
                 IntVar start = model.NewIntVar(0, horizon, "start" + suffix);
                 IntVar end = model.NewIntVar(0, horizon, "end" + suffix);
                 IntervalVar interval = model.NewIntervalVar(start, task.duration, end, "interval" + suffix);
-                var key = Tuple.Create(jobID, taskID);
+                var key = Tuple.Create(jobId, taskId);
                 allTasks[key] = Tuple.Create(start, end, interval);
                 if (!machineToIntervals.ContainsKey(task.machine))
                 {
@@ -119,13 +109,13 @@ public class SchedulingMachines
         }
 
         // Precedences inside a job.
-        for (int jobID = 0; jobID < allJobs.Count(); ++jobID)
+        for (int jobId = 0; jobId < allJobs.Count(); ++jobId)
         {
-            var job = allJobs[jobID];
-            for (int taskID = 0; taskID < job.Count() - 1; ++taskID)
+            var job = allJobs[jobId];
+            for (int taskId = 0; taskId < job.Count() - 1; ++taskId)
             {
-                var key = Tuple.Create(jobID, taskID);
-                var nextKey = Tuple.Create(jobID, taskID + 1);
+                var key = Tuple.Create(jobId, taskId);
+                var nextKey = Tuple.Create(jobId, taskId + 1);
                 model.Add(allTasks[nextKey].Item1 >= allTasks[key].Item2);
             }
         }
@@ -134,10 +124,10 @@ public class SchedulingMachines
         IntVar objVar = model.NewIntVar(0, horizon, "makespan");
 
         List<IntVar> ends = new List<IntVar>();
-        for (int jobID = 0; jobID < allJobs.Count(); ++jobID)
+        for (int jobId = 0; jobId < allJobs.Count(); ++jobId)
         {
-            var job = allJobs[jobID];
-            var key = Tuple.Create(jobID, job.Count() - 1);
+            var job = allJobs[jobId];
+            var key = Tuple.Create(jobId, job.Count() - 1);
             ends.Add(allTasks[key].Item2);
         }
         model.AddMaxEquality(objVar, ends);
@@ -153,19 +143,19 @@ public class SchedulingMachines
             Console.WriteLine("Solution:");
 
             Dictionary<int, List<AssignedTask>> assignedJobs = new Dictionary<int, List<AssignedTask>>();
-            for (int jobID = 0; jobID < allJobs.Count(); ++jobID)
+            for (int jobId = 0; jobId < allJobs.Count(); ++jobId)
             {
-                var job = allJobs[jobID];
-                for (int taskID = 0; taskID < job.Count(); ++taskID)
+                var job = allJobs[jobId];
+                for (int taskId = 0; taskId < job.Count(); ++taskId)
                 {
-                    var task = job[taskID];
-                    var key = Tuple.Create(jobID, taskID);
+                    var task = job[taskId];
+                    var key = Tuple.Create(jobId, taskId);
                     int start = (int)solver.Value(allTasks[key].Item1);
                     if (!assignedJobs.ContainsKey(task.machine))
                     {
                         assignedJobs.Add(task.machine, new List<AssignedTask>());
                     }
-                    assignedJobs[task.machine].Add(new AssignedTask(jobID, taskID, start, task.duration));
+                    assignedJobs[task.machine].Add(new AssignedTask(jobId, taskId, start, task.duration));
                 }
             }
 
@@ -180,11 +170,11 @@ public class SchedulingMachines
 
                 foreach (var assignedTask in assignedJobs[machine])
                 {
-                    String name = $"job_{assignedTask.jobID}_task_{assignedTask.taskID}";
+                    String name = $"job_{assignedTask.JobId}_task_{assignedTask.TaskId}";
                     // Add spaces to output to align columns.
                     solLineTasks += $"{name,-15}";
 
-                    String solTmp = $"[{assignedTask.start},{assignedTask.start+assignedTask.duration}]";
+                    String solTmp = $"[{assignedTask.Start},{assignedTask.Start+assignedTask.Duration}]";
                     // Add spaces to output to align columns.
                     solLine += $"{solTmp,-15}";
                 }

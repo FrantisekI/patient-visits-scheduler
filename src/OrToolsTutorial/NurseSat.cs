@@ -1,15 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Google.OrTools.Sat;
+
+namespace PatientVisitsScheduler.OrToolsTutorial;
 
 public class NursesSat
 {
     public class SolutionPrinter : CpSolverSolutionCallback
     {
         public SolutionPrinter(int[] allNurses, int[] allDays, int[] allShifts,
-                               Dictionary<(int, int, int), BoolVar> shifts, int limit)
+            Dictionary<(int, int, int), BoolVar> shifts, int limit)
         {
             solutionCount_ = 0;
             allNurses_ = allNurses;
