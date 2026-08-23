@@ -1,0 +1,111 @@
+namespace PatientVisitsScheduler.Tests;
+
+using Xunit;
+using PatientVisitsScheduler;
+using Google.OrTools.Sat;
+
+public class SatRunnerTests
+{
+    [Fact]
+    public void PatientRequirements_CalculatesVisitDurationsCorrectly()
+    {
+        // 5 hours total weekly care across 5 visits = 1 hour per visit
+        var patient = new PatientRequirements("Test Patient", Time.FromHours(5), 5);
+
+        Assert.Equal(Time.FromHours(1), patient.GetOneVisitDuration());
+        Assert.Equal(Time.FromHours(5), patient.GetRequiredVisitDuration());
+    }
+
+    [Fact]
+    public void SatRunner_FeasibleScenario_ReturnsOptimalOrFeasible()
+    {
+        var nurses = new List<NurseRequirements>
+        {
+            new NurseRequirements("Nurse A", Time.FromHours(40)),
+            new NurseRequirements("Nurse B", Time.FromHours(40))
+        };
+
+        var patients = new List<PatientRequirements>
+        {
+            new PatientRequirements("Patient 1", Time.FromHours(2), 2),
+            new PatientRequirements("Patient 2", Time.FromHours(3), 3)
+        };
+
+        var runner = new SatRunner(nurses, patients);
+        var status = runner.Run();
+
+        Assert.True(status is CpSolverStatus.Optimal or CpSolverStatus.Feasible);
+    }
+
+    [Fact]
+    public void SatRunner_InfeasibleScenario_MoreVisitsThanDays_ReturnsInfeasible()
+    {
+        // Require 6 visits in a 5-workday week (at most 1 visit per day is allowed)
+        var nurses = new List<NurseRequirements>
+        {
+            new NurseRequirements("Nurse 1", Time.FromHours(40))
+        };
+
+        var patients = new List<PatientRequirements>
+        {
+            new PatientRequirements("Patient Impossible", Time.FromHours(12), 6)
+        };
+
+        var runner = new SatRunner(nurses, patients);
+        var status = runner.Run();
+
+        Assert.Equal(CpSolverStatus.Infeasible, status);
+    }
+
+    [Fact]
+    public void SatRunner_InfeasibleScenario_NurseOvercapacity_ReturnsInfeasible()
+    {
+        // 1 nurse available, but total patient visit duration exceeds max daily working window (07:00 to 18:00 = 11 hours/day)
+        var nurses = new List<NurseRequirements>
+        {
+            new NurseRequirements("Solo Nurse", Time.FromHours(40))
+        };
+
+        // 3 patients each requiring 5 visits of 5 hours = 15 hours per day needed on 1 nurse
+        var patients = new List<PatientRequirements>
+        {
+            new PatientRequirements("Patient Heavy A", Time.FromHours(25), 5),
+            new PatientRequirements("Patient Heavy B", Time.FromHours(25), 5),
+            new PatientRequirements("Patient Heavy C", Time.FromHours(25), 5)
+        };
+
+        var runner = new SatRunner(nurses, patients);
+        var status = runner.Run();
+
+        Assert.Equal(CpSolverStatus.Infeasible, status);
+    }
+
+    [Fact]
+    public void SatRunner_HardLargeScenario_SolvesUnderLoad()
+    {
+        // 15 nurses and 45 patients requiring dense scheduling
+        var nurses = new List<NurseRequirements>();
+        for (int i = 1; i <= 15; i++)
+        {
+            nurses.Add(new NurseRequirements($"Nurse #{i}", Time.FromHours(40)));
+        }
+
+        var patients = new List<PatientRequirements>();
+        for (int i = 1; i <= 45; i++)
+        {
+            int visits = (i % 5) + 1; // 1 to 5 visits per week
+            double totalHours = visits * 1.5; // 1.5 hours per visit
+            patients.Add(new PatientRequirements($"Patient #{i}", Time.FromHours(totalHours), visits));
+        }
+
+        var runner = new SatRunner(nurses, patients);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        
+        var status = runner.Run();
+        
+        watch.Stop();
+        
+        Assert.True(status is CpSolverStatus.Optimal or CpSolverStatus.Feasible or CpSolverStatus.Infeasible);
+        Assert.True(watch.ElapsedMilliseconds < 10000, $"Solver took too long: {watch.ElapsedMilliseconds} ms");
+    }
+}

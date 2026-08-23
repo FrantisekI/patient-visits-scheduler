@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using PatientVisitsScheduler.OrToolsTutorial;
 
 namespace PatientVisitsScheduler;
 
+[ExcludeFromCodeCoverage]
 class Program
 {
     static void Main(string[] args)

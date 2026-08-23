@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using Google.OrTools.Sat;
 
 namespace PatientVisitsScheduler.OrToolsTutorial;
 
+[ExcludeFromCodeCoverage]
 public static class SchedulingMachines
 {
     private class AssignedTask(int jobId, int taskId, int start, int duration)

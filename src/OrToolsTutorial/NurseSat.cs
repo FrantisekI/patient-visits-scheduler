@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using Google.OrTools.Sat;
 
 namespace PatientVisitsScheduler.OrToolsTutorial;
 
+[ExcludeFromCodeCoverage]
 public class NursesSat
 {
     public class SolutionPrinter : CpSolverSolutionCallback

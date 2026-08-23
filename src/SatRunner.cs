@@ -14,7 +14,7 @@ public class SatRunner
         PatientRequirements = patientRequirements;
     }
 
-    public void Run()
+    public CpSolverStatus Run()
     {
         CpModel model = new CpModel();
 
@@ -41,6 +41,8 @@ public class SatRunner
                 }
             }
         }
+
+        return status;
     }
 
     private (Dictionary<(int Day, int NurseId), List<IntervalVar>> Intervals, 
