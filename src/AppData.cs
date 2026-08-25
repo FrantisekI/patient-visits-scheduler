@@ -6,9 +6,12 @@ namespace PatientVisitsScheduler;
 public static class AppData
 {
     public const int WorkDaysPerWeek = 5;
-    public static readonly Time NormalWorkingMinutesPerDay = Time.FromHours(8);
-    public static readonly Time MaxWorkMinutesWithoutBreak = Time.FromHours(6);
+    public const int DaysPerWeek = 7;
+    public static readonly Time NormalWorkingTimePerDay = Time.FromHours(8);
+    public static readonly Time MaxWorkTimeWithoutBreak = Time.FromHours(6);
+    public static readonly Time BreakTimeDuration = Time.FromMinutes(30);
     public const int MinutesPerHour = 60;
+    
     /**
      * What is the smallest time unit we care about - to speed up computing
      * e.g. if set to 30 minutes, no shift can start at 9:15, it needs to start at 9:00 or 9:30
@@ -27,7 +30,7 @@ public readonly record struct Time : IComparable<Time>
 {
     public int TotalMinutes { get; }
 
-    public Time(int totalMinutes)
+    private Time(int totalMinutes)
     {
         TotalMinutes = (totalMinutes / AppData.TimeQuantile) * AppData.TimeQuantile;
 

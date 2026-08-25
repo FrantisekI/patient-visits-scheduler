@@ -1,3 +1,5 @@
+using PatientVisitsScheduler.Data;
+
 namespace PatientVisitsScheduler;
 using Google.OrTools.Sat;
 
@@ -125,53 +127,5 @@ public class SatRunner
         }
 
         return isAssigned;
-    }
-}
-
-public readonly record struct NurseRequirements
-{
-    private static int _nextId = 0;
-    
-    public readonly String NurseName;
-    public readonly Time WorkTimePerWeek;
-    public int Id { get; }
-
-    public NurseRequirements(string nurseName, Time workTimePerWeek)
-    {
-        NurseName = nurseName;
-        WorkTimePerWeek = workTimePerWeek;
-        Id = _nextId++;
-    }
-}
-
-public readonly record struct PatientRequirements
-{
-    private static int _nextId = 0;
-    
-    public readonly String PatientName;
-    public readonly Time WorkTimePerWeek;
-    public readonly int MinVisitsCount;
-    public int Id { get;}
-
-    public PatientRequirements(string patientName, Time workTimePerWeek, int minVisitsCount)
-    {
-        PatientName = patientName;
-        WorkTimePerWeek = workTimePerWeek;
-        MinVisitsCount = minVisitsCount;
-        Id =  _nextId++;        
-    }
-
-    public Time GetRequiredVisitDuration()
-    {
-        return GetOneVisitDuration() * MinVisitsCount;
-    }
-
-    /**
-     * TODO: currently we return every time the same duration, which doesn't satisfy the total required length.
-     * We should later return for some shifts longer and for some shorter duration to make up the time in total. 
-     */
-    public Time GetOneVisitDuration()
-    {
-        return WorkTimePerWeek / MinVisitsCount;
     }
 }

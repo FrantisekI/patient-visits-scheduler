@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.OrToolsTutorial;
 
 namespace PatientVisitsScheduler;
