@@ -1,9 +1,8 @@
-using PatientVisitsScheduler.Data;
-
-namespace PatientVisitsScheduler;
 using Google.OrTools.Sat;
-
+using PatientVisitsScheduler.Data;
 using static PatientVisitsScheduler.AppData;
+
+namespace PatientVisitsScheduler.Sat;
 
 public class SatRunner
 {
@@ -47,20 +46,14 @@ public class SatRunner
         return status;
     }
 
-    private (Dictionary<(int Day, int NurseId), List<IntervalVar>> Intervals, 
+    private (Dictionary<(int Day, int NurseId, int PatientId), IntervalVar> Intervals, 
         Dictionary<(int Day, int PatientId), IntVar> Starts) 
         CreateNurseIntervalsVars(CpModel model, Dictionary<(int Day, int NurseId, int PatientId), BoolVar> isAssigned)
     {
-        var nurseDailyIntervals = new Dictionary<(int Day, int NurseId), List<IntervalVar>>();
+        var nurseDailyIntervals = new Dictionary<(int Day, int NurseId, int PatientId), IntervalVar>();
         var patientStarts = new Dictionary<(int Day, int PatientId), IntVar>();
         for (int day = 0; day < WorkDaysPerWeek; day++)
         {
-            // Initialize collections for the day:
-            foreach (var nurse in NurseRequirements)
-            {
-                nurseDailyIntervals[(day, nurse.Id)] = [];
-            }
-            
             foreach (var patient in PatientRequirements)
             {
                 Time duration = patient.GetOneVisitDuration();
@@ -88,7 +81,7 @@ public class SatRunner
                         isAssigned[key], 
                         $"interval_d{day}_n{nurse.Id}_p{patient.Id}"
                     );
-                    nurseDailyIntervals[(day, nurse.Id)].Add(interval);
+                    nurseDailyIntervals[(day, nurse.Id, patient.Id)] = interval;
                     
                 }
             }
@@ -96,6 +89,14 @@ public class SatRunner
             foreach (var nurse in NurseRequirements)
             {
                 model.AddNoOverlap(nurseDailyIntervals[(day, nurse.Id)]);
+                List<IntervalVar> allPatientInterval = [];
+                foreach (var patient in PatientRequirements)
+                {
+                    var interval = nurseDailyIntervals[(day, nurse.Id, patient.Id)];
+                    
+                    allPatientInterval.Add(interval);
+                }
+                model.AddNoOverlap(allPatientInterval);
             }
         }
         return (nurseDailyIntervals, patientStarts);

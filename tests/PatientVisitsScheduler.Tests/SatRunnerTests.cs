@@ -1,3 +1,6 @@
+using PatientVisitsScheduler.Data;
+using PatientVisitsScheduler.Sat;
+
 namespace PatientVisitsScheduler.Tests;
 
 using Xunit;
