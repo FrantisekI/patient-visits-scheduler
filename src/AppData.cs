@@ -1,3 +1,4 @@
+using Google.OrTools.Sat;
 using Microsoft.VisualBasic;
 
 namespace PatientVisitsScheduler;

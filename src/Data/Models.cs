@@ -30,7 +30,8 @@ public readonly record struct NurseRequirements
         NurseName = nurseName;
         WorkTimePerWeek = workTimePerWeek;
         
-        AvailableDays = Enumerable.Repeat(true, AppData.DaysPerWeek).ToArray();
+        AvailableDays = Enumerable.Repeat(true, AppData.WorkDaysPerWeek).ToArray()
+            .Concat(Enumerable.Repeat(false, AppData.DaysPerWeek - AppData.WorkDaysPerWeek)).ToArray();
         Id = _nextId++;
     }
     

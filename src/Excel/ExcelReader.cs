@@ -16,7 +16,6 @@ public class ExcelReader
     /// | A | B | C | D | E | F | G | H | I | J | K | L | M |
     /// | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     /// | Name | WeeklyHours | Mon | Tue | Wed | Thu | Fri | Sat | Sun | | Name | TotalMinutes | MinVisits |
-    /// | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     ///
     /// </summary>
     public static (List<NurseRequirements> Nurses, List<PatientRequirements> Patients) 
@@ -31,12 +30,10 @@ public class ExcelReader
         IXLWorksheet worksheet;
         if (sheetName != null && workbook.Worksheets.Contains(sheetName))
         {
-
             worksheet = workbook.Worksheet(sheetName);
         }
         else
         {
-            
             worksheet = workbook.Worksheets.Last();
         }
         
