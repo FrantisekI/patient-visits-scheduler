@@ -15,7 +15,7 @@ public class SatRunner
         PatientRequirements = patientRequirements;
     }
 
-    public CpSolverStatus Run()
+    public ScheduleResult Run()
     {
         CpModel model = new CpModel();
 
@@ -23,75 +23,41 @@ public class SatRunner
         var isAssigned = CreateBoolVisitedVariables(model);
 
         // When nurse visits a patient:
-
         var (nurseDailyIntervals, patientStarts) = CreateNurseIntervalsVars(model, isAssigned);
-        
         
         CpSolver solver = new();
         CpSolverStatus status = solver.Solve(model);
 
-        if (status is CpSolverStatus.Optimal or CpSolverStatus.Feasible)
-{
-    // 1. Filter and extract the solved values
-    var activeAssignments = isAssigned
-        .Where(kvp => solver.BooleanValue(kvp.Value))
-        .Select(kvp => 
+        if (status is not (CpSolverStatus.Optimal or CpSolverStatus.Feasible))
         {
-            var (day, nurseId, patientId) = kvp.Key;
-            long startSlot = solver.Value(patientStarts[(day, patientId)]);
-            long duration = solver.Value(nurseDailyIntervals[(day, nurseId, patientId)].SizeExpr());
-    
-            return (day, nurseId, patientId, startSlot, duration);
-        });
-
-    // 2. Group by Nurse
-    var groupedByNurse = activeAssignments
-        .GroupBy(a => a.nurseId)
-        .OrderBy(g => g.Key);
-
-    // 3. Print the results per nurse
-    foreach (var nurseGroup in groupedByNurse)
-    {
-        Console.WriteLine($"\n=== Schedule for Nurse {nurseGroup.Key} ===");
-        
-        long totalNurseSlots = 0; // Tracks the total over all days
-
-        // 4. Group the current nurse's assignments by Day
-        var groupedByDay = nurseGroup
-            .GroupBy(a => a.day)
-            .OrderBy(g => g.Key);
-
-        foreach (var dayGroup in groupedByDay)
-        {
-            long dailySlots = 0; // Tracks the total for just this day
-            Console.WriteLine($"  [Day {dayGroup.Key}]");
-
-            // Sort visits chronologically within this day
-            var sortedVisits = dayGroup.OrderBy(a => a.startSlot);
-
-            foreach (var a in sortedVisits)
-            {
-                var startTime = Time.FromSlot((int)a.startSlot);
-                var durationTime = Time.FromSlot((int)a.duration);
-
-                Console.WriteLine($"    - Visits Patient {a.patientId} at {startTime} for {durationTime} hours");
-                
-                dailySlots += a.duration;
-                totalNurseSlots += a.duration;
-            }
-
-            // Print the daily total at the end of the day group
-            var dailyTotalTime = Time.FromSlot((int)dailySlots);
-            Console.WriteLine($"  => Total for Day {dayGroup.Key}: {dailyTotalTime} hours\n");
+            return new ScheduleResult(false, []);
         }
 
-        // 5. Print the grand total for this nurse across all days
-        var totalWorkedTime = Time.FromSlot((int)totalNurseSlots);
-        Console.WriteLine($"--- Total time worked overall: {totalWorkedTime} hours ---");
-    }
-}
-        
-        return status;
+        var nurseLookup = NurseRequirements.ToDictionary(n => n.Id);
+        var patientLookup = PatientRequirements.ToDictionary(p => p.Id);
+
+        var visits = new List<ScheduledVisit>();
+
+        foreach (var ((day, nurseId, patientId), boolVar) in isAssigned)
+        {
+            if (solver.BooleanValue(boolVar))
+            {
+                int startSlot = (int)solver.Value(patientStarts[(day, patientId)]);
+                int durationSlots = (int)solver.Value(nurseDailyIntervals[(day, nurseId, patientId)].SizeExpr());
+
+                var visit = new ScheduledVisit(
+                    day,
+                    nurseLookup[nurseId],
+                    patientLookup[patientId],
+                    Time.FromSlot(startSlot),
+                    Time.FromSlot(durationSlots)
+                );
+
+                visits.Add(visit);
+            }
+        }
+
+        return new ScheduleResult(true, visits);
     }
 
     private (Dictionary<(int Day, int NurseId, int PatientId), IntervalVar> Intervals, 

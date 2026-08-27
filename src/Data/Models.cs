@@ -1,20 +1,5 @@
 namespace PatientVisitsScheduler.Data;
 
-/// <summary>
-/// Intermediate data representation read from Excel or Database.
-/// </summary>
-// public record NurseRecord(
-//     string Name,
-//     int WeeklyAvailableMinutes,
-//     bool[] AvailableDays // 7 days: [0]=Mon, [1]=Tue, ..., [6]=Sun
-// );
-//
-// public record PatientRecord(
-//     string Name,
-//     int TotalRequiredMinutes,
-//     int MinVisitsCount
-// );
-
 public readonly record struct NurseRequirements
 {
     private static int _nextId = 0;
@@ -92,3 +77,25 @@ public readonly record struct PatientRequirements
         return MinVisitsTimePerWeek / MinVisitsCount;
     }
 }
+
+/// <summary>
+/// Represents an assigned visit by a nurse to a patient.
+/// </summary>
+public record ScheduledVisit(
+    int Day,
+    NurseRequirements Nurse,
+    PatientRequirements Patient,
+    Time StartTime,
+    Time Duration
+)
+{
+    public Time EndTime => StartTime + Duration;
+}
+
+/// <summary>
+/// Result of the SAT scheduler.
+/// </summary>
+public record ScheduleResult(
+    bool IsFeasible,
+    List<ScheduledVisit> Visits
+);

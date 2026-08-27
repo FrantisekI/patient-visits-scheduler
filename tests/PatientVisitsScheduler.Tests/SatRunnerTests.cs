@@ -37,7 +37,7 @@ public class SatRunnerTests
         var runner = new SatRunner(nurses, patients);
         var status = runner.Run();
 
-        Assert.True(status is CpSolverStatus.Optimal or CpSolverStatus.Feasible);
+        Assert.True(status.IsFeasible);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class SatRunnerTests
         var runner = new SatRunner(nurses, patients);
         var status = runner.Run();
 
-        Assert.Equal(CpSolverStatus.Infeasible, status);
+        Assert.Equal(false, status.IsFeasible);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class SatRunnerTests
         var runner = new SatRunner(nurses, patients);
         var status = runner.Run();
 
-        Assert.Equal(CpSolverStatus.Infeasible, status);
+        Assert.Equal(false, status.IsFeasible);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class SatRunnerTests
         
         watch.Stop();
         
-        Assert.True(status is CpSolverStatus.Optimal or CpSolverStatus.Feasible or CpSolverStatus.Infeasible);
+        Assert.True(status.IsFeasible);
         Assert.True(watch.ElapsedMilliseconds < 10000, $"Solver took too long: {watch.ElapsedMilliseconds} ms");
     }
 }
