@@ -49,6 +49,17 @@ public class DatabaseManager
                 name TEXT NOT NULL,
                 total_required_minutes INTEGER NOT NULL,
                 min_visits_count INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS scheduled_visits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                day INTEGER NOT NULL,
+                nurse_id INTEGER NOT NULL,
+                patient_id INTEGER NOT NULL,
+                start_minutes INTEGER NOT NULL,
+                duration_minutes INTEGER NOT NULL,
+                FOREIGN KEY (nurse_id) REFERENCES nurses(id) ON DELETE CASCADE,
+                FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
             );";
 
         
@@ -88,7 +99,7 @@ public class DatabaseManager
         foreach (var nurse in nurses)
         {
             pNurseName.Value = nurse.NurseName;
-            pNurseMinutes.Value = nurse.WorkTimePerWeek;
+            pNurseMinutes.Value = nurse.WorkTimePerWeek.TotalMinutes;
             
             // ExecuteScalar retrieves the id from `last_insert_rowid()`
             long nurseId = (long)insertNurseCmd.ExecuteScalar()!;
@@ -119,7 +130,7 @@ public class DatabaseManager
         foreach (var patient in patients)
         {
             pPatientName.Value = patient.PatientName;
-            pPatientMinutes.Value = patient.MinVisitsTimePerWeek;
+            pPatientMinutes.Value = patient.MinVisitsTimePerWeek.TotalMinutes;
             pPatienMinVisits.Value = patient.MinVisitsCount;
             
             insertPatientCmd.ExecuteNonQuery();
@@ -169,8 +180,8 @@ public class DatabaseManager
         }
 
         
-        return nursesMap.Values
-            .Select(n => new NurseRequirements(n.Name, Time.FromMinutes(n.Minutes), n.AvailableDays))
+        return nursesMap
+            .Select(kvp => new NurseRequirements(kvp.Value.Name, Time.FromMinutes(kvp.Value.Minutes), kvp.Value.AvailableDays, (int)kvp.Key))
             .ToList();
     }
 
@@ -203,5 +214,86 @@ public class DatabaseManager
         }
 
         return patients;
+    }
+
+    /// <summary>
+    /// Saves the scheduled visits into the database using a transaction.
+    /// </summary>
+    public void SaveSchedule(IEnumerable<ScheduledVisit> visits)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var transaction = connection.BeginTransaction();
+
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = @"
+            INSERT INTO scheduled_visits (day, nurse_id, patient_id, start_minutes, duration_minutes)
+            VALUES ($day, $nurseId, $patientId, $startMinutes, $durationMinutes);";
+
+        var pDay = command.Parameters.Add("$day", SqliteType.Integer);
+        var pNurseId = command.Parameters.Add("$nurseId", SqliteType.Integer);
+        var pPatientId = command.Parameters.Add("$patientId", SqliteType.Integer);
+        var pStartMinutes = command.Parameters.Add("$startMinutes", SqliteType.Integer);
+        var pDurationMinutes = command.Parameters.Add("$durationMinutes", SqliteType.Integer);
+
+        foreach (var visit in visits)
+        {
+            pDay.Value = visit.Day;
+            pNurseId.Value = visit.Nurse.Id;
+            pPatientId.Value = visit.Patient.Id;
+            pStartMinutes.Value = visit.StartTime.TotalMinutes;
+            pDurationMinutes.Value = visit.Duration.TotalMinutes;
+
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    public void SaveSchedule(ScheduleResult schedule) => SaveSchedule(schedule.Visits);
+
+    /// <summary>
+    /// Loads all scheduled visits from the database.
+    /// </summary>
+    public List<ScheduledVisit> LoadSchedule()
+    {
+        var nurses = LoadNurses().ToDictionary(n => n.Id);
+        var patients = LoadPatients().ToDictionary(p => p.Id);
+
+        var visits = new List<ScheduledVisit>();
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+            SELECT day, nurse_id, patient_id, start_minutes, duration_minutes
+            FROM scheduled_visits
+            ORDER BY day, start_minutes;";
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            int day = reader.GetInt32(0);
+            int nurseId = reader.GetInt32(1);
+            int patientId = reader.GetInt32(2);
+            int startMinutes = reader.GetInt32(3);
+            int durationMinutes = reader.GetInt32(4);
+
+            if (nurses.TryGetValue(nurseId, out var nurse) && patients.TryGetValue(patientId, out var patient))
+            {
+                visits.Add(new ScheduledVisit(
+                    day,
+                    nurse,
+                    patient,
+                    Time.FromMinutes(startMinutes),
+                    Time.FromMinutes(durationMinutes)
+                ));
+            }
+        }
+
+        return visits;
     }
 }
