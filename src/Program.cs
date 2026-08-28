@@ -20,23 +20,13 @@ class Program
         
         var (nurseRequirementsList, patientRequirementsList) = ExcelReader.ReadFile(excelPath);
         
-        foreach (var nurse in nurseRequirementsList)
-        {
-            Console.WriteLine(nurse);
-            foreach (var day in nurse.AvailableDays)
-            {
-                Console.WriteLine(day);
-                
-            }
-        }
-        
-        foreach (var patient in patientRequirementsList)
-        {
-            Console.WriteLine(patient);
-        }
         
         var satRunner = new SatRunner(nurseRequirementsList, patientRequirementsList);
 
-        Console.WriteLine(satRunner.Run());
+        var scheduleResult = satRunner.Run();
+        Console.WriteLine(scheduleResult);
+
+        var manager = new ExcelManager(excelPath);
+        manager.ExportSchedule(scheduleResult);
     }
 }
