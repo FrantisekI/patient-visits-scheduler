@@ -1,0 +1,62 @@
+using ClosedXML.Excel;
+using PatientVisitsScheduler.Data;
+
+namespace PatientVisitsScheduler.Excel.Strategies;
+
+public class BasicDumpExportStrategy : IScheduleExportStrategy
+{
+    public string Key => "basic-dump";
+    public string DisplayName => "Basic Dump (Nurse, Day, Date, Time, Patient)";
+
+    public void Export(IXLWorksheet worksheet, ScheduleResult schedule, ExportOptions options)
+    {
+        // 1. Header Metadata: Week Start Date
+        worksheet.Cell("A1").Value = "Week Start Date (Monday):";
+        worksheet.Cell("A1").Style.Font.Bold = true;
+        
+        var dateCell = worksheet.Cell("B1");
+        dateCell.Value = options.WeekStartDate.ToDateTime(TimeOnly.MinValue);
+        dateCell.Style.DateFormat.Format = "yyyy-MM-dd";
+        dateCell.Style.Font.Bold = true;
+
+        // 2. Table Column Headers
+        int headerRow = 3;
+        worksheet.Cell(headerRow, 1).Value = "Nurse Name";
+        worksheet.Cell(headerRow, 2).Value = "Day Index (0-6)";
+        worksheet.Cell(headerRow, 3).Value = "Date";
+        worksheet.Cell(headerRow, 4).Value = "Start Time";
+        worksheet.Cell(headerRow, 5).Value = "End Time";
+        worksheet.Cell(headerRow, 6).Value = "Patient Name";
+
+        var headerRange = worksheet.Range(headerRow, 1, headerRow, 6);
+        headerRange.Style.Font.Bold = true;
+        headerRange.Style.Fill.BackgroundColor = XLColor.LightGray;
+
+        // 3. Sort visits by Nurse Name -> Day -> StartTime
+        var sortedVisits = schedule.Visits
+            .OrderBy(v => v.Nurse.NurseName)
+            .ThenBy(v => v.Day)
+            .ThenBy(v => v.StartTime);
+
+        // 4. Fill Data Rows
+        int currentRow = headerRow + 1;
+        foreach (var visit in sortedVisits)
+        {
+            worksheet.Cell(currentRow, 1).Value = visit.Nurse.NurseName;
+            worksheet.Cell(currentRow, 2).Value = visit.Day;
+
+            // Date calculated via Excel formula referencing $B$1 + Day offset
+            var calcDateCell = worksheet.Cell(currentRow, 3);
+            calcDateCell.FormulaA1 = $"=$B$1+B{currentRow}";
+            calcDateCell.Style.DateFormat.Format = "yyyy-MM-dd (ddd)";
+
+            worksheet.Cell(currentRow, 4).Value = visit.StartTime.ToString();
+            worksheet.Cell(currentRow, 5).Value = visit.EndTime.ToString();
+            worksheet.Cell(currentRow, 6).Value = visit.Patient.PatientName;
+
+            currentRow++;
+        }
+
+        worksheet.Columns().AdjustToContents();
+    }
+}
