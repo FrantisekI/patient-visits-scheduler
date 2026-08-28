@@ -1,6 +1,10 @@
-.PHONY: all build test coverage open-coverage clean
+.PHONY: all build run test coverage open-coverage clean
 
 all: build
+
+# Run the console application
+run:
+	dotnet run --project src/PatientVisitsScheduler.csproj -- $(ARGS)
 
 # Build the solution
 build:
@@ -23,4 +27,4 @@ open-coverage: coverage
 # Clean build artifacts, test results, and coverage reports
 clean:
 	dotnet clean src/src.sln
-	rm -rf coveragereport tests/**/TestResults
+	rm -rf coveragereport tests/**/TestResults src/obj/ tests/obj
