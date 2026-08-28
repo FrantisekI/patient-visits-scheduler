@@ -18,63 +18,85 @@ public class ExcelReader
     /// | Name | WeeklyHours | Mon | Tue | Wed | Thu | Fri | Sat | Sun | | Name | TotalMinutes | MinVisits |
     ///
     /// </summary>
+    /// <param name="filePath">Path to the Excel file.</param>
+    /// <param name="sheetName">Optional name of the worksheet to read.</param>
+    /// <returns>A tuple containing lists of nurse requirements and patient requirements.</returns>
+    /// <exception cref="FileNotFoundException">Thrown when the Excel file at filePath does not exist.</exception>
+    /// <exception cref="InvalidDataException">Thrown when the workbook structure or cell content cannot be parsed.</exception>
     public static (List<NurseRequirements> Nurses, List<PatientRequirements> Patients) 
         ReadFile(string filePath, string? sheetName = null)
     {
-        var nurses = new List<NurseRequirements>();
-        var patients = new List<PatientRequirements>();
-
-        using var workbook = new XLWorkbook(filePath);
-
-        // Select the target sheet (or fall back to the last worksheet)
-        IXLWorksheet worksheet;
-        if (sheetName != null && workbook.Worksheets.Contains(sheetName))
+        if (!File.Exists(filePath))
         {
-            worksheet = workbook.Worksheet(sheetName);
+            throw new FileNotFoundException($"Excel file not found: '{filePath}'", filePath);
         }
-        else
-        {
-            worksheet = workbook.Worksheets.Last();
-        }
-        
-        // Read Nurses table (e.g. Columns A - I: Name, Hours, Mon..Sun)
-        int nurseRow = 2; // skip header
-        const int weekDaysColStart = 3;
-        while (!worksheet.Cell(nurseRow, 1).IsEmpty())
-        {
-            string name = worksheet.Cell(nurseRow, 1).GetString();
-            int weeklyMinutes = worksheet.Cell(nurseRow, 2).GetValue<int>();
-            Time weeklyTime = Time.FromMinutes(weeklyMinutes);
 
-            bool[] availableDays = new bool[DaysPerWeek];
-            for (int d = 0; d < DaysPerWeek; d++)
+        try
+        {
+            var nurses = new List<NurseRequirements>();
+            var patients = new List<PatientRequirements>();
+
+            using var workbook = new XLWorkbook(filePath);
+
+            if (!workbook.Worksheets.Any())
             {
-                // Columns C..I correspond to Mon..Sun
-                var cellValue = worksheet.Cell(nurseRow, weekDaysColStart + d).GetString().Trim();
-                availableDays[d] = IsCellTruthy(cellValue);
+                throw new InvalidDataException($"The Excel workbook '{filePath}' contains no worksheets.");
             }
 
-            nurses.Add(new NurseRequirements(name, weeklyTime, availableDays));
-            nurseRow++;
-        }
+            // Select the target sheet (or fall back to the last worksheet)
+            IXLWorksheet worksheet;
+            if (sheetName != null && workbook.Worksheets.Contains(sheetName))
+            {
+                worksheet = workbook.Worksheet(sheetName);
+            }
+            else
+            {
+                worksheet = workbook.Worksheets.Last();
+            }
+            
+            // Read Nurses table (e.g. Columns A - I: Name, Hours, Mon..Sun)
+            int nurseRow = 2; // skip header
+            const int weekDaysColStart = 3;
+            while (!worksheet.Cell(nurseRow, 1).IsEmpty())
+            {
+                string name = worksheet.Cell(nurseRow, 1).GetString();
+                int weeklyMinutes = worksheet.Cell(nurseRow, 2).GetValue<int>();
+                Time weeklyTime = Time.FromMinutes(weeklyMinutes);
 
-        // Read Patients table (e.g. Columns K - M: Name, TotalHours, MinVisits)
-        int patientRow = 2; // skip header
-        const int patientColStart = weekDaysColStart + DaysPerWeek + 1;
-        while (!worksheet.Cell(patientRow, patientColStart).IsEmpty())
+                bool[] availableDays = new bool[DaysPerWeek];
+                for (int d = 0; d < DaysPerWeek; d++)
+                {
+                    // Columns C..I correspond to Mon..Sun
+                    var cellValue = worksheet.Cell(nurseRow, weekDaysColStart + d).GetString().Trim();
+                    availableDays[d] = IsCellTruthy(cellValue);
+                }
+
+                nurses.Add(new NurseRequirements(name, weeklyTime, availableDays));
+                nurseRow++;
+            }
+
+            // Read Patients table (e.g. Columns K - M: Name, TotalHours, MinVisits)
+            int patientRow = 2; // skip header
+            const int patientColStart = weekDaysColStart + DaysPerWeek + 1;
+            while (!worksheet.Cell(patientRow, patientColStart).IsEmpty())
+            {
+                string name = worksheet.Cell(patientRow, patientColStart).GetString();
+                int requiredMinutes =  worksheet.Cell(patientRow, patientColStart + 1).GetValue<int>();
+                Time patientTime = Time.FromMinutes(requiredMinutes);
+                
+                int minVisits = worksheet.Cell(patientRow, patientColStart + 2).GetValue<int>();
+                
+                patients.Add(new PatientRequirements(name,  patientTime, minVisits));
+
+                patientRow++;
+            }
+
+            return (nurses, patients);
+        }
+        catch (Exception ex) when (ex is not (FileNotFoundException or IOException or InvalidDataException))
         {
-            string name = worksheet.Cell(patientRow, patientColStart).GetString();
-            int requiredMinutes =  worksheet.Cell(patientRow, patientColStart + 1).GetValue<int>();
-            Time patientTime = Time.FromMinutes(requiredMinutes);
-            
-            int minVisits = worksheet.Cell(patientRow, patientColStart + 2).GetValue<int>();
-            
-            patients.Add(new PatientRequirements(name,  patientTime, minVisits));
-
-            patientRow++;
+            throw new InvalidDataException($"Invalid data structure in Excel file '{filePath}'.", ex);
         }
-
-        return (nurses, patients);
     }
 
     private static bool IsCellTruthy(string value)

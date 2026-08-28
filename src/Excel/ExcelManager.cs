@@ -21,6 +21,11 @@ public class ExcelManager
     /// <summary>
     /// Reads nurse and patient requirements from the Excel workbook.
     /// </summary>
+    /// <param name="sheetName">Optional name of the worksheet to read.</param>
+    /// <returns>A tuple containing lists of nurse requirements and patient requirements.</returns>
+    /// <exception cref="FileNotFoundException">Thrown when FilePath does not exist.</exception>
+    /// <exception cref="InvalidDataException">Thrown when Excel data structure or content cannot be parsed.</exception>
+    /// <exception cref="IOException">Thrown on I/O failure while reading the file.</exception>
     public (List<NurseRequirements> Nurses, List<PatientRequirements> Patients) ReadInput(string? sheetName = null)
     {
         return ExcelReader.ReadFile(FilePath, sheetName);
@@ -29,6 +34,11 @@ public class ExcelManager
     /// <summary>
     /// Exports the schedule solution to a new or updated worksheet in the workbook using the specified strategy.
     /// </summary>
+    /// <param name="schedule">The schedule result to export.</param>
+    /// <param name="strategyKey">Key of the export strategy to use.</param>
+    /// <param name="options">Optional export settings.</param>
+    /// <exception cref="FileNotFoundException">Thrown when FilePath does not exist.</exception>
+    /// <exception cref="IOException">Thrown when writing to the file fails (e.g. file is locked or access is denied).</exception>
     public void ExportSchedule(
         ScheduleResult schedule,
         string strategyKey = "basic-dump",
@@ -40,16 +50,12 @@ public class ExcelManager
 
         var strategy = Registry.GetStrategy(strategyKey);
 
-        XLWorkbook workbook; 
-        if (File.Exists(FilePath))
+        if (!File.Exists(FilePath))
         {
-            workbook = new XLWorkbook(FilePath);
-        }
-        else
-        {
-            throw new IOException($"Trying to write to {FilePath}, file does not exist");
+            throw new FileNotFoundException($"Trying to write to '{FilePath}', file does not exist.", FilePath);
         }
 
+        using var workbook = new XLWorkbook(FilePath);
         var worksheet = workbook.Worksheets.Add(options.SheetName);
         strategy.Export(worksheet, schedule, options);
 

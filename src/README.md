@@ -23,10 +23,11 @@ throw new [type]Exception("what went wrong");
 ```
 
 List of exceptions used in the program should be listed down here, 
-but mainly refere to comments in <exception> field (these might be outdated):
+but mainly refer to comments in `<exception>` XML doc tags in code:
 
 | Exception type | Location | Description |
 | --- | --- | --- |
-| ArgumentException | in call of `GetStrategy` | If strategy name is not specified, we can't choose how to write result (we might want to decide to use the most simple one we predefined) |
-| IOException | In reading / writing to an excel file (`ExportSchedule`) | If the file user wants to aces nonexistent file or have invalid path |
+| `FileNotFoundException` | `ExcelReader.ReadFile`, `ExcelManager.ExportSchedule` | Thrown when the target Excel file path does not exist on disk |
+| `InvalidDataException` | `ExcelReader.ReadFile` | Thrown when workbook has no sheets or row/column structure cannot be parsed |
+| `IOException` | `ExcelReader.ReadFile`, `ExcelManager.ExportSchedule` | Thrown when file access or write fails (e.g., file locked or permission error) |
 
