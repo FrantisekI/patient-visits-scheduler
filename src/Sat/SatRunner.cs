@@ -117,6 +117,35 @@ public class SatRunner
                     activeDurationsPerDay.Add(interval.SizeExpr());
                 }
                 model.AddNoOverlap(allPatientInterval);
+                
+
+                for (int i = 0; i < PatientRequirements.Count; i++)
+                {
+                    for (int j = i + 1; j < PatientRequirements.Count; j++)
+                    {
+                        var patientA = PatientRequirements[i];
+                        var patientB = PatientRequirements[j];
+
+                        var keyA = (day, nurse.Id, patientA.Id);
+                        var keyB = (day, nurse.Id, patientB.Id);
+
+                        // 1. Declare the direction variable
+                        var isABeforeB = model.NewBoolVar($"order_d{day}_n{nurse.Id}_p{patientA.Id}_before_p{patientB.Id}");
+
+                        int transitSlots = MovingTimeDuration.ToSlot();
+
+                        // 2. Tie the order directly to the spacing constraint
+                        // If (isAssigned[A] AND isAssigned[B] AND isABeforeB) => start(B) >= end(A) + transit
+                        model.Add(nurseDailyIntervals[keyB].StartExpr() >= 
+                                  nurseDailyIntervals[keyA].EndExpr() + transitSlots)
+                            .OnlyEnforceIf(new[] { isAssigned[keyA], isAssigned[keyB], isABeforeB });
+
+                        // If (isAssigned[A] AND isAssigned[B] AND NOT isABeforeB) => start(A) >= end(B) + transit
+                        model.Add(nurseDailyIntervals[keyA].StartExpr() >= 
+                                  nurseDailyIntervals[keyB].EndExpr() + transitSlots)
+                            .OnlyEnforceIf(new[] { isAssigned[keyA], isAssigned[keyB], isABeforeB.Not() });
+                    }
+                }
                 model.Add(LinearExpr.Sum(activeDurationsPerDay) <= NormalWorkingTimePerDay.ToSlot());
             }
         }

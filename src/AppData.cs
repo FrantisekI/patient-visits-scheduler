@@ -11,6 +11,8 @@ public static class AppData
     public static readonly Time NormalWorkingTimePerDay = Time.FromHours(8);
     public static readonly Time MaxWorkTimeWithoutBreak = Time.FromHours(6);
     public static readonly Time BreakTimeDuration = Time.FromMinutes(30);
+    /// How long it takes to get from 1 patient to the other (maybe we will need to parametrize this depending on which patients)
+    public static readonly Time MovingTimeDuration = Time.FromMinutes(30);
     public const int MinutesPerHour = 60;
     
     /**
