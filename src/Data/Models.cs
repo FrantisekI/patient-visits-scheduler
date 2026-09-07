@@ -1,81 +1,134 @@
 namespace PatientVisitsScheduler.Data;
 
+/// <summary>
+/// Strongly-typed identifier for a Nurse.
+/// </summary>
+public readonly record struct NurseId(int Value) : IComparable<NurseId>
+{
+    public static implicit operator int(NurseId id) => id.Value;
+    public static implicit operator NurseId(int value) => new(value);
+
+    public static NurseId operator ++(NurseId id) => new(id.Value + 1);
+    public static NurseId operator +(NurseId id, int count) => new(id.Value + count);
+
+    public static bool operator <(NurseId a, NurseId b) => a.Value < b.Value;
+    public static bool operator >(NurseId a, NurseId b) => a.Value > b.Value;
+    public static bool operator <=(NurseId a, NurseId b) => a.Value <= b.Value;
+    public static bool operator >=(NurseId a, NurseId b) => a.Value >= b.Value;
+
+    public int CompareTo(NurseId other) => Value.CompareTo(other.Value);
+    public override string ToString() => Value.ToString();
+}
+
+/// <summary>
+/// Strongly-typed identifier for a Patient.
+/// </summary>
+public readonly record struct PatientId(int Value) : IComparable<PatientId>
+{
+    public static implicit operator int(PatientId id) => id.Value;
+    public static implicit operator PatientId(int value) => new(value);
+
+    public static PatientId operator ++(PatientId id) => new(id.Value + 1);
+    public static PatientId operator +(PatientId id, int count) => new(id.Value + count);
+
+    public static bool operator <(PatientId a, PatientId b) => a.Value < b.Value;
+    public static bool operator >(PatientId a, PatientId b) => a.Value > b.Value;
+    public static bool operator <=(PatientId a, PatientId b) => a.Value <= b.Value;
+    public static bool operator >=(PatientId a, PatientId b) => a.Value >= b.Value;
+
+    public int CompareTo(PatientId other) => Value.CompareTo(other.Value);
+    public override string ToString() => Value.ToString();
+}
+
+/// <summary>
+/// Nurse scheduling requirements and weekly availability.
+/// </summary>
 public readonly record struct NurseRequirements
 {
     private static int _nextId = 0;
-    
-    public readonly String NurseName;
-    public readonly Time WorkTimePerWeek;
-    public readonly bool[] AvailableDays; // 7 days: [0]=Mon, [1]=Tue, ..., [6]=Sun
-    
-    public int Id { get; }
+
+    public NurseId Id { get; }
+    public string NurseName { get; }
+    public Time WorkTimePerWeek { get; }
+    public bool[] AvailableDays { get; } // 7 days: [0]=Mon, [1]=Tue, ..., [6]=Sun
 
     public NurseRequirements(string nurseName, Time workTimePerWeek)
+        : this(nurseName, workTimePerWeek, CreateDefaultAvailableDays())
     {
-        NurseName = nurseName;
-        WorkTimePerWeek = workTimePerWeek;
-        
-        AvailableDays = Enumerable.Repeat(true, AppData.WorkDaysPerWeek).ToArray()
-            .Concat(Enumerable.Repeat(false, AppData.DaysPerWeek - AppData.WorkDaysPerWeek)).ToArray();
-        Id = _nextId++;
     }
-    
-    public NurseRequirements(string nurseName, Time workTimePerWeek, bool[]  availableDays)
+
+    public NurseRequirements(string nurseName, Time workTimePerWeek, bool[] availableDays)
+        : this(nurseName, workTimePerWeek, availableDays, new NurseId(Interlocked.Increment(ref _nextId) - 1))
     {
-        NurseName = nurseName;
-        WorkTimePerWeek = workTimePerWeek;
-        AvailableDays = availableDays;
-        Id = _nextId++;
     }
-    
-    public NurseRequirements(string nurseName, Time workTimePerWeek, bool[] availableDays,  int id)
+
+    public NurseRequirements(string nurseName, Time workTimePerWeek, bool[] availableDays, NurseId id)
     {
-        NurseName = nurseName;
-        WorkTimePerWeek = workTimePerWeek;
-        AvailableDays = availableDays;
         Id = id;
-        _nextId = Math.Max(Id + 1, _nextId);
+        NurseName = nurseName;
+        WorkTimePerWeek = workTimePerWeek;
+        AvailableDays = availableDays;
+
+        // Ensure next generated ID stays above any explicitly provided ID
+        int currentNext;
+        do
+        {
+            currentNext = Volatile.Read(ref _nextId);
+            if (id.Value + 1 <= currentNext) break;
+        } while (Interlocked.CompareExchange(ref _nextId, id.Value + 1, currentNext) != currentNext);
+    }
+
+    private static bool[] CreateDefaultAvailableDays()
+    {
+        var days = new bool[AppData.DaysPerWeek];
+        for (int i = 0; i < AppData.WorkDaysPerWeek; i++)
+        {
+            days[i] = true;
+        }
+        return days;
     }
 }
 
+/// <summary>
+/// Patient care requirements for scheduling visits.
+/// </summary>
 public readonly record struct PatientRequirements
 {
     private static int _nextId = 0;
-    
-    public readonly String PatientName;
-    public readonly Time MinVisitsTimePerWeek;
-    public readonly int MinVisitsCount;
-    public int Id { get;}
+
+    public PatientId Id { get; }
+    public string PatientName { get; }
+    public Time MinVisitsTimePerWeek { get; }
+    public int MinVisitsCount { get; }
 
     public PatientRequirements(string patientName, Time minVisitsTimePerWeek, int minVisitsCount)
+        : this(patientName, minVisitsTimePerWeek, minVisitsCount, new PatientId(Interlocked.Increment(ref _nextId) - 1))
     {
-        PatientName = patientName;
-        MinVisitsTimePerWeek = minVisitsTimePerWeek;
-        MinVisitsCount = minVisitsCount;
-        Id =  _nextId++;        
-    }
-    public PatientRequirements(string patientName, Time minVisitsTimePerWeek, int minVisitsCount, int id)
-    {
-        PatientName = patientName;
-        MinVisitsTimePerWeek = minVisitsTimePerWeek;
-        MinVisitsCount = minVisitsCount;
-        Id = id;
-        _nextId = Math.Max(Id + 1, _nextId);
     }
 
-    public Time GetRequiredVisitDuration()
+    public PatientRequirements(string patientName, Time minVisitsTimePerWeek, int minVisitsCount, PatientId id)
     {
-        return GetOneVisitDuration() * MinVisitsCount;
+        Id = id;
+        PatientName = patientName;
+        MinVisitsTimePerWeek = minVisitsTimePerWeek;
+        MinVisitsCount = minVisitsCount;
+
+        // Ensure next generated ID stays above any explicitly provided ID
+        int currentNext;
+        do
+        {
+            currentNext = Volatile.Read(ref _nextId);
+            if (id.Value + 1 <= currentNext) break;
+        } while (Interlocked.CompareExchange(ref _nextId, id.Value + 1, currentNext) != currentNext);
     }
+
+    public Time GetRequiredVisitDuration() => GetOneVisitDuration() * MinVisitsCount;
 
     /**
      * TODO: currently we return every time the same duration, which doesn't satisfy the total required length.
      * We should later return for some shifts longer and for some shorter duration to make up the time in total.
      */
-    public Time GetOneVisitDuration()
-    {
-        return MinVisitsTimePerWeek / MinVisitsCount;
-    }
+    public Time GetOneVisitDuration() => MinVisitsTimePerWeek / MinVisitsCount;
 }
 
 /// <summary>

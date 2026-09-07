@@ -60,12 +60,12 @@ public class SatRunner
         return new ScheduleResult(true, visits);
     }
 
-    private (Dictionary<(int Day, int NurseId, int PatientId), IntervalVar> Intervals, 
-        Dictionary<(int Day, int PatientId), IntVar> Starts) 
-        CreateNurseIntervalsVars(CpModel model, Dictionary<(int Day, int NurseId, int PatientId), BoolVar> isAssigned)
+    private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar> Intervals, 
+        Dictionary<(int Day, PatientId PatientId), IntVar> Starts) 
+        CreateNurseIntervalsVars(CpModel model, Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> isAssigned)
     {
-        var nurseDailyIntervals = new Dictionary<(int Day, int NurseId, int PatientId), IntervalVar>();
-        var patientStarts = new Dictionary<(int Day, int PatientId), IntVar>();
+        var nurseDailyIntervals = new Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar>();
+        var patientStarts = new Dictionary<(int Day, PatientId PatientId), IntVar>();
         for (int day = 0; day < WorkDaysPerWeek; day++)
         {
             foreach (var patient in PatientRequirements)
@@ -170,9 +170,9 @@ public class SatRunner
         return (nurseDailyIntervals, patientStarts);
     }
 
-    private Dictionary<(int Day, int NurseId, int PatientId), BoolVar> CreateBoolVisitedVariables(CpModel model)
+    private Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> CreateBoolVisitedVariables(CpModel model)
     {
-        var isAssigned = new Dictionary<(int Day, int NurseId, int PatientId), BoolVar>();
+        var isAssigned = new Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar>();
         foreach (var patient in PatientRequirements)
         {
             var weeklyVisitVars = new List<BoolVar>();
