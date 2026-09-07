@@ -56,10 +56,22 @@ public class ExcelManager
         }
 
         using var workbook = new XLWorkbook(FilePath);
-        var worksheet = workbook.Worksheets.Add(options.SheetName);
+        IXLWorksheet worksheet;
+        if (workbook.TryGetWorksheet(options.SheetName, out var existingSheet))
+        {
+            // Clear all contents, formatting, conditional formats, and data validations
+            // while keeping the sheet ID and position intact
+            existingSheet.Clear(XLClearOptions.All);
+            worksheet = existingSheet;
+        }
+        else
+        {
+            worksheet = workbook.Worksheets.Add(options.SheetName);
+        }
+
         strategy.Export(worksheet, schedule, options);
 
-        workbook.SaveAs(FilePath);
+        workbook.Save();
     }
 }
 

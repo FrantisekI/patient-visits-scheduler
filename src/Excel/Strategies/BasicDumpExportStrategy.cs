@@ -47,7 +47,7 @@ public class BasicDumpExportStrategy : IScheduleExportStrategy
 
             // Date calculated via Excel formula referencing $B$1 + Day offset
             var calcDateCell = worksheet.Cell(currentRow, 3);
-            calcDateCell.FormulaA1 = $"=$B$1+B{currentRow}";
+            calcDateCell.FormulaA1 = $"$B$1+B{currentRow}";
             calcDateCell.Style.DateFormat.Format = "yyyy-MM-dd (ddd)";
 
             worksheet.Cell(currentRow, 4).Value = visit.StartTime.ToString();
