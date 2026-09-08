@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\PatientVisitsScheduler.csproj" />
+    <ProjectReference Include="..\..\src\PatientVisitsScheduler\PatientVisitsScheduler.csproj" />
   </ItemGroup>
 
 </Project>

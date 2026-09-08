@@ -4,7 +4,7 @@ all: build
 
 # Run the console application
 run:
-	dotnet run --project src/PatientVisitsScheduler.csproj -- $(ARGS)
+	dotnet run --project src/PatientVisitsScheduler/PatientVisitsScheduler.csproj -- $(ARGS)
 
 # Build the solution
 build:
