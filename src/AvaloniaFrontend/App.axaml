@@ -1,0 +1,38 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AvaloniaFrontend.App"
+             xmlns:local="using:AvaloniaFrontend"
+             RequestedThemeVariant="Default">
+    <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <FluentTheme />
+    </Application.Styles>
+    
+    <Application.Resources>
+        <!-- Backgrounds -->
+        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#EEF2F6" />
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FAFAFC" />
+        <SolidColorBrush x:Key="DropZoneBackgroundBrush" Color="#F4F8FB" />
+        <SolidColorBrush x:Key="DropZoneBorderBrush" Color="#A5C4E0" />
+
+        <!-- Texts -->
+        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#1E293B" />
+        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#64748B" />
+
+        <!-- Accent Buttons -->
+        <SolidColorBrush x:Key="BrowseButtonBrush" Color="#3B82F6" />
+        <SolidColorBrush x:Key="BrowseButtonHoverBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="PrimaryActionBrush" Color="#7CA992" />
+        <SolidColorBrush x:Key="PrimaryActionHoverBrush" Color="#6B9580" />
+
+        <!-- Input & Footer -->
+        <SolidColorBrush x:Key="PathBarBackgroundBrush" Color="#FFFDF5" />
+        <SolidColorBrush x:Key="PathBarBorderBrush" Color="#FEF08A" />
+        <SolidColorBrush x:Key="FooterBorderBrush" Color="#E2E8F0" />
+    </Application.Resources>
+</Application>

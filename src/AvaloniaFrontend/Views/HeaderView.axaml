@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="AvaloniaFrontend.HeaderView">
+
+
+    <Grid ColumnDefinitions="*, Auto" Margin="24,18,24,12">
+        <!-- Title & Subtitle -->
+        <StackPanel Grid.Column="0" Spacing="4">
+            <TextBlock Text="Plánovač teréní préče pro asistenty"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource PrimaryTextBrush}" />
+        </StackPanel>
+
+        <!-- Language Selector Dropdown -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                    Spacing="8">
+            <TextBlock Text="Language:"
+                       VerticalAlignment="Center"
+                       FontSize="12"
+                       Foreground="{DynamicResource SecondaryTextBrush}" />
+            <ComboBox SelectedIndex="0" Width="130" FontSize="12">
+                <ComboBoxItem Content="CZ – Čeština" />
+                <ComboBoxItem Content="EN – English" />
+            </ComboBox>
+        </StackPanel>
+    </Grid>
+
+</UserControl>
