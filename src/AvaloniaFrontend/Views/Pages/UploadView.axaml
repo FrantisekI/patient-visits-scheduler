@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:AvaloniaFrontend.ViewModels.Pages"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="AvaloniaFrontend.Views.Pages.UploadView"
+             x:DataType="vm:UploadViewModel">
+
+    <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+        <StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <!-- Mock Icon badge -->
+            <Border Background="#E6F4EA" Width="56" Height="56" CornerRadius="12" HorizontalAlignment="Center">
+                <TextBlock Text="📄" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+
+            <!-- Mock Text from ViewModel -->
+            <TextBlock Text="{Binding MockText}" 
+                       FontWeight="SemiBold" 
+                       FontSize="16" 
+                       Foreground="{DynamicResource PrimaryTextBrush}" 
+                       HorizontalAlignment="Center" />
+        </StackPanel>
+    </Grid>
+</UserControl>

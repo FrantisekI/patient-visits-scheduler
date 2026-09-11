@@ -19,15 +19,23 @@
     <Grid RowDefinitions="Auto, *, Auto">
         <!-- Reusable Header -->
         <avaloniaFrontend:HeaderView Grid.Row="0" />
-    
-        <!-- Main Content Area (Central Card will go here) -->
-        <Border Grid.Row="1" Margin="24,10,24,20" VerticalAlignment="Center"
-                HorizontalAlignment="Center">
-            <!-- We will build the Drag & Drop Card here in the next step -->
-            <TextBlock Text="[Central Card Area]" Foreground="{DynamicResource
-  SecondaryTextBrush}" />
+
+        <Border Grid.Row="1"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="#E2E8F0"
+                BorderThickness="1"
+                CornerRadius="14"
+                BoxShadow="0 8 24 0 #0F000000"
+                Width="880"
+                MinHeight="480"
+                Padding="32"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+
+            <!-- Dynamically displays the current active screen -->
+            <TransitioningContentControl Content="{Binding CurrentPage}" />
         </Border>
-    
+
         <!-- Reusable Footer -->
         <avaloniaFrontend:FooterView Grid.Row="2" />
     </Grid>

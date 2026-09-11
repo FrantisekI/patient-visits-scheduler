@@ -9,6 +9,7 @@
     <ItemGroup>
         <Folder Include="Models\"/>
         <AvaloniaResource Include="Assets\**"/>
+        <Folder Include="Views\Pages\" />
     </ItemGroup>
 
     <ItemGroup>
@@ -21,5 +22,16 @@
             <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
         </PackageReference>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Update="Views\Components\FooterView.axaml.cs">
+        <DependentUpon>FooterView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\Components\HeaderView.axaml.cs">
+        <DependentUpon>HeaderView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
 </Project>
