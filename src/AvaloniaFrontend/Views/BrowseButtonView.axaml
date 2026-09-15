@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="AvaloniaFrontend.BrowseButtonView">
+    <Button Click="BrowseFile_Click"
+            Background="{DynamicResource BrowseButtonBrush}"
+            Foreground="White"
+            BorderThickness="0"
+            CornerRadius="6"
+            Padding="18,10"
+            Cursor="Hand">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource document_arrow_up_regular}"
+                      Width="18"
+                      Height="18"
+                      VerticalAlignment="Center" />
+            <TextBlock Text="Vybrat soubor Excel…"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+    </Button>
+</UserControl>
