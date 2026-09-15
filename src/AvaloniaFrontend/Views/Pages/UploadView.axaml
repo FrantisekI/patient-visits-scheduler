@@ -11,7 +11,12 @@
         <StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
             <!-- Mock Icon badge -->
             <Border Background="#E6F4EA" Width="56" Height="56" CornerRadius="12" HorizontalAlignment="Center">
-                <TextBlock Text="📄" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <PathIcon Data="{StaticResource document_add_regular}"
+                          Width="30"
+                          Height="30"
+                          Foreground="#0F8A70"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
             </Border>
 
             <!-- Mock Text from ViewModel -->
