@@ -31,6 +31,13 @@ public class ExcelReader
             throw new FileNotFoundException($"Excel file not found: '{filePath}'", filePath);
         }
 
+        if (!ExcelFileTypes.IsSupported(filePath))
+        {
+            throw new InvalidDataException(
+                $"Unsupported workbook extension for '{filePath}'. " +
+                $"Supported extensions: {string.Join(", ", ExcelFileTypes.SupportedExtensions)}.");
+        }
+
         try
         {
             var nurses = new List<NurseRequirements>();

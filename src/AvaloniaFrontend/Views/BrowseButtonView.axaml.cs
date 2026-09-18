@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using PatientVisitsScheduler.Excel;
 
 namespace AvaloniaFrontend.Views;
 
@@ -25,7 +27,9 @@ public partial class BrowseButtonView : UserControl
                 {
                     new FilePickerFileType("Excel workbooks")
                     {
-                        Patterns = new[] { "*.xlsx", "*.xls" }
+                        Patterns = ExcelFileTypes.SupportedExtensions
+                            .Select(extension => $"*{extension}")
+                            .ToArray()
                     }
                 }
             });

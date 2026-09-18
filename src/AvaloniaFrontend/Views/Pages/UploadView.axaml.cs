@@ -1,10 +1,10 @@
 using System;
-using System.IO;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using AvaloniaFrontend.ViewModels.Pages;
 using AvaloniaFrontend.Views;
+using PatientVisitsScheduler.Excel;
 
 namespace AvaloniaFrontend.Views.Pages;
 
@@ -73,11 +73,6 @@ public partial class UploadView : UserControl
         }
 
         var path = file.Path.LocalPath;
-        var extension = Path.GetExtension(path);
-
-        return extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) ||
-               extension.Equals(".xls", StringComparison.OrdinalIgnoreCase)
-            ? path
-            : null;
+        return ExcelFileTypes.IsSupported(path) ? path : null;
     }
 }

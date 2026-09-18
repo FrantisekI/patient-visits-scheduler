@@ -25,6 +25,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\PatientVisitsScheduler\PatientVisitsScheduler.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
       <Compile Update="Views\Components\FooterView.axaml.cs">
         <DependentUpon>FooterView.axaml</DependentUpon>
         <SubType>Code</SubType>
