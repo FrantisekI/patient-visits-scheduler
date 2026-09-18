@@ -8,7 +8,23 @@
              x:Class="AvaloniaFrontend.Views.Pages.UploadView"
              x:DataType="vm:UploadViewModel">
 
-    <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+    <UserControl.Styles>
+        <Style Selector="Border.drop-surface.drag-over">
+            <Setter Property="Background" Value="#140F8A70" />
+            <Setter Property="BorderBrush" Value="#0F8A70" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border x:Name="DropSurface"
+            Classes="drop-surface"
+            Background="Transparent"
+            DragDrop.AllowDrop="True"
+            DragDrop.DragEnter="DropSurface_OnDragEnter"
+            DragDrop.DragLeave="DropSurface_OnDragLeave"
+            DragDrop.DragOver="DropSurface_OnDragOver"
+            DragDrop.Drop="DropSurface_OnDrop">
         <StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Border Background="#E6F4EA" Width="56" Height="56" CornerRadius="12" HorizontalAlignment="Center">
                 <PathIcon Data="{StaticResource document_arrow_up_regular}"
@@ -67,5 +83,5 @@
                     Padding="18,10"
                     HorizontalContentAlignment="Center" />
         </StackPanel>
-    </Grid>
+    </Border>
 </UserControl>
