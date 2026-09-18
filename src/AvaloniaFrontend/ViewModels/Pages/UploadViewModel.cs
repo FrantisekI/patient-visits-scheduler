@@ -1,9 +1,18 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.IO;
 
 namespace AvaloniaFrontend.ViewModels.Pages;
 
 public partial class UploadViewModel : ViewModelBase
 {
     [ObservableProperty]
-    private string _mockText = "Sem přetáhněte týdenní tabulku s požadavky (Drag & Drop Card Placeholder)";
+    [NotifyPropertyChangedFor(nameof(HasSelectedFile))]
+    [NotifyPropertyChangedFor(nameof(SelectedFileName))]
+    private string? _selectedFilePath;
+
+    public bool HasSelectedFile => !string.IsNullOrWhiteSpace(SelectedFilePath);
+
+    public string SelectedFileName => HasSelectedFile
+        ? Path.GetFileName(SelectedFilePath) ?? string.Empty
+        : string.Empty;
 }

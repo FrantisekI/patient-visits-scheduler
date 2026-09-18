@@ -1,14 +1,14 @@
 using System;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 
-namespace AvaloniaFrontend;
+namespace AvaloniaFrontend.Views;
 
 public partial class BrowseButtonView : UserControl
 {
+    public event EventHandler<FileSelectedEventArgs>? FileSelected;
+
     private async void BrowseFile_Click(object? sender, RoutedEventArgs e)
     {
         var storageProvider = TopLevel.GetTopLevel(this)?.StorageProvider;
@@ -33,14 +33,16 @@ public partial class BrowseButtonView : UserControl
         if (files.Count == 0)
             return; // The user cancelled the picker.
 
-        string path = files[0].Path.LocalPath;
-
-        // For now, this confirms it worked:
-        System.Diagnostics.Debug.WriteLine(path);
+        FileSelected?.Invoke(this, new FileSelectedEventArgs(files[0].Path.LocalPath));
     }
 
     public BrowseButtonView()
     {
         InitializeComponent();
     }
+}
+
+public sealed class FileSelectedEventArgs(string filePath) : EventArgs
+{
+    public string FilePath { get; } = filePath;
 }
