@@ -3,6 +3,7 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using AvaloniaFrontend.Localization;
+using AvaloniaFrontend.ViewModels;
 using AvaloniaFrontend.ViewModels.Pages;
 using AvaloniaFrontend.Views;
 using PatientVisitsScheduler.Excel;
@@ -62,6 +63,14 @@ public partial class UploadView : UserControl
         if (DataContext is UploadViewModel viewModel)
         {
             viewModel.SelectedFilePath = filePath;
+        }
+    }
+
+    private void CalculateScheduleButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this)?.DataContext is MainViewModel mainViewModel)
+        {
+            mainViewModel.ShowSolverRunning();
         }
     }
 

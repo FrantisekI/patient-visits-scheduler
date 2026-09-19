@@ -34,4 +34,20 @@ public partial class MainViewModel : ViewModelBase
             L.SwitchLanguage(value.CultureCode);
         }
     }
+
+    /// <summary>
+    /// Displays the indeterminate solver screen while a schedule is being calculated.
+    /// </summary>
+    public void ShowSolverRunning()
+    {
+        CurrentPage = new SolverRunningViewModel(L);
+    }
+
+    /// <summary>
+    /// Returns to the workbook-selection screen without starting a calculation.
+    /// </summary>
+    public void ShowUpload()
+    {
+        CurrentPage = new UploadViewModel(L);
+    }
 }

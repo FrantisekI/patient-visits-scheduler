@@ -48,4 +48,10 @@
   <data name="CalculateSchedule" xml:space="preserve">
     <value>Calculate schedule</value>
   </data>
+  <data name="SolvingSchedule" xml:space="preserve">
+    <value>Solving schedule</value>
+  </data>
+  <data name="CancelCalculation" xml:space="preserve">
+    <value>× Cancel calculation</value>
+  </data>
 </root>

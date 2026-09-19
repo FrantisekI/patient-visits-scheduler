@@ -73,7 +73,8 @@
                 </Grid>
             </Border>
 
-            <Button Content="{Binding L[CalculateSchedule]}"
+            <Button Click="CalculateScheduleButton_OnClick"
+                    Content="{Binding L[CalculateSchedule]}"
                     IsEnabled="{Binding HasSelectedFile}"
                     Width="360"
                     Background="{DynamicResource PrimaryActionBrush}"

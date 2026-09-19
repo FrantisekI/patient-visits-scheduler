@@ -48,4 +48,10 @@
   <data name="CalculateSchedule" xml:space="preserve">
     <value>Spustit hledání rozvrhu</value>
   </data>
+  <data name="SolvingSchedule" xml:space="preserve">
+    <value>Probíhá řešení rozvrhu</value>
+  </data>
+  <data name="CancelCalculation" xml:space="preserve">
+    <value>× Zrušit výpočet</value>
+  </data>
 </root>
