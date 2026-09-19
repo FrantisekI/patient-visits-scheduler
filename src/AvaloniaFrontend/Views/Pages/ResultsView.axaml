@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:AvaloniaFrontend.ViewModels.Pages"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="AvaloniaFrontend.Views.Pages.ResultsView"
+             x:DataType="vm:ResultsViewModel">
+    <StackPanel Spacing="20"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+        <Border Width="68"
+                Height="68"
+                IsVisible="{Binding IsFeasible}"
+                Background="#D1FAE5"
+                CornerRadius="34"
+                HorizontalAlignment="Center">
+            <PathIcon Data="{StaticResource checkmark_regular}"
+                      Width="32"
+                      Height="32"
+                      Foreground="#078568"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center" />
+        </Border>
+
+        <Border Width="68"
+                Height="68"
+                IsVisible="{Binding !IsFeasible}"
+                Background="#FEE2E2"
+                CornerRadius="34"
+                HorizontalAlignment="Center">
+            <PathIcon Data="{StaticResource cross_regular}"
+                      Width="32"
+                      Height="32"
+                      Foreground="#C7392A"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center" />
+        </Border>
+
+        <TextBlock Text="{Binding L[ScheduleGenerated]}"
+                   IsVisible="{Binding IsFeasible}"
+                   FontSize="24"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource PrimaryTextBrush}"
+                   HorizontalAlignment="Center" />
+
+        <TextBlock Text="{Binding L[NoFeasibleSchedule]}"
+                   IsVisible="{Binding !IsFeasible}"
+                   FontSize="24"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource PrimaryTextBrush}"
+                   HorizontalAlignment="Center" />
+
+        <Border IsVisible="{Binding IsFeasible}"
+                Background="#ECFDF5"
+                BorderBrush="#A7E4D1"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="18,9">
+            <TextBlock Text="{Binding L[ScheduleReadyToSave]}"
+                       Foreground="#087C62"
+                       HorizontalAlignment="Center" />
+        </Border>
+
+        <StackPanel IsVisible="{Binding IsFeasible}"
+                    Orientation="Horizontal"
+                    Spacing="16"
+                    Margin="0,72,0,0"
+                    HorizontalAlignment="Center">
+            <Button Width="270"
+                    Height="126"
+                    Background="#2F765D"
+                    Foreground="White"
+                    BorderThickness="0"
+                    CornerRadius="8">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="18"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <PathIcon Data="{StaticResource arrow_download_regular}"
+                              Width="48"
+                              Height="48" />
+                    <TextBlock Text="{Binding L[DownloadSchedule]}"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button Width="270"
+                    Height="126"
+                    IsEnabled="False"
+                    BorderThickness="0"
+                    CornerRadius="8">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="18"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <PathIcon Data="{StaticResource document_edit_regular}"
+                              Width="48"
+                              Height="48" />
+                    <TextBlock Text="{Binding L[SaveToExistingWorkbook]}"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <Button IsVisible="{Binding !IsFeasible}"
+                Click="ReturnToFileSelectionButton_OnClick"
+                Content="{Binding L[ReturnToFileSelection]}"
+                Background="{DynamicResource PrimaryActionBrush}"
+                Foreground="White"
+                BorderThickness="0"
+                CornerRadius="7"
+                Padding="22,12"
+                Margin="0,72,0,0"
+                HorizontalAlignment="Center" />
+    </StackPanel>
+</UserControl>

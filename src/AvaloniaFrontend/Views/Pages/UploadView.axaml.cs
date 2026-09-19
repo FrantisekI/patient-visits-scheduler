@@ -80,7 +80,7 @@ public partial class UploadView : UserControl
         }
 
         var filePath = uploadViewModel.SelectedFilePath;
-
+        
         mainViewModel.ShowSolverRunning();
 
         try
@@ -89,8 +89,7 @@ public partial class UploadView : UserControl
             var result = await Task.Run(
                 () => new ScheduleCalculationService().Calculate(filePath, progress));
 
-            Console.WriteLine("CALCULATED");
-            // mainViewModel.ShowResults(result);
+            mainViewModel.ShowResults(result);
         }
         catch (Exception)
         {

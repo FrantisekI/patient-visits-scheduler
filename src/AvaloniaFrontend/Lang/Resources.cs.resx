@@ -54,4 +54,25 @@
   <data name="CancelCalculation" xml:space="preserve">
     <value>× Zrušit výpočet</value>
   </data>
+  <data name="ScheduleGenerated" xml:space="preserve">
+    <value>Harmonogram byl úspěšně vygenerován!</value>
+  </data>
+  <data name="NoFeasibleSchedule" xml:space="preserve">
+    <value>Nepodařilo se najít proveditelný harmonogram.</value>
+  </data>
+  <data name="ScheduleReadyToSave" xml:space="preserve">
+    <value>Váš týdenní harmonogram je připraven k uložení.</value>
+  </data>
+  <data name="CalculateAnotherSchedule" xml:space="preserve">
+    <value>Vypočítat další harmonogram</value>
+  </data>
+  <data name="DownloadSchedule" xml:space="preserve">
+    <value>Stáhnout hotový&#xA;rozvrh (.xlsx)</value>
+  </data>
+  <data name="SaveToExistingWorkbook" xml:space="preserve">
+    <value>Zapsat do existujícího&#xA;souboru</value>
+  </data>
+  <data name="ReturnToFileSelection" xml:space="preserve">
+    <value>Vybrat jiný soubor</value>
+  </data>
 </root>

@@ -7,6 +7,8 @@ namespace AvaloniaFrontend.ViewModels.Pages;
 /// </summary>
 public class SolverRunningViewModel : ViewModelBase
 {
+    // TODO: When calculation-progress reporting is connected, map its stage enum
+    // to localized status text here instead of passing display text from the solver layer.
     public LocalizationService L { get; }
 
     public SolverRunningViewModel(LocalizationService localizer)

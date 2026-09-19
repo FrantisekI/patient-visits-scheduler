@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using AvaloniaFrontend.Localization;
 using AvaloniaFrontend.ViewModels.Pages;
+using PatientVisitsScheduler.Data;
 
 namespace AvaloniaFrontend.ViewModels;
 
@@ -10,8 +11,8 @@ public partial class MainViewModel : ViewModelBase
 
     public LanguageOption[] Languages { get; } =
     [
-        new("cs", "CZ – Čeština"),
-        new("en", "EN – English")
+        new("cs", "CZ - Čeština"),
+        new("en", "EN - English")
     ];
 
     [ObservableProperty]
@@ -49,5 +50,13 @@ public partial class MainViewModel : ViewModelBase
     public void ShowUpload()
     {
         CurrentPage = new UploadViewModel(L);
+    }
+
+    /// <summary>
+    /// Displays the result of a completed schedule calculation.
+    /// </summary>
+    public void ShowResults(ScheduleResult result)
+    {
+        CurrentPage = new ResultsViewModel(L, result);
     }
 }

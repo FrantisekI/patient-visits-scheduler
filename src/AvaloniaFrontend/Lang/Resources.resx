@@ -54,4 +54,25 @@
   <data name="CancelCalculation" xml:space="preserve">
     <value>× Cancel calculation</value>
   </data>
+  <data name="ScheduleGenerated" xml:space="preserve">
+    <value>Schedule generated successfully!</value>
+  </data>
+  <data name="NoFeasibleSchedule" xml:space="preserve">
+    <value>No feasible schedule was found.</value>
+  </data>
+  <data name="ScheduleReadyToSave" xml:space="preserve">
+    <value>Your weekly schedule is ready to save.</value>
+  </data>
+  <data name="CalculateAnotherSchedule" xml:space="preserve">
+    <value>Calculate another schedule</value>
+  </data>
+  <data name="DownloadSchedule" xml:space="preserve">
+    <value>Download completed&#xA;schedule (.xlsx)</value>
+  </data>
+  <data name="SaveToExistingWorkbook" xml:space="preserve">
+    <value>Save to existing&#xA;workbook</value>
+  </data>
+  <data name="ReturnToFileSelection" xml:space="preserve">
+    <value>Choose another file</value>
+  </data>
 </root>

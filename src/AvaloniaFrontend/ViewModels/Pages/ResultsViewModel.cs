@@ -1,0 +1,22 @@
+using AvaloniaFrontend.Localization;
+using PatientVisitsScheduler.Data;
+
+namespace AvaloniaFrontend.ViewModels.Pages;
+
+/// <summary>
+/// Presents the outcome returned by a completed scheduling calculation.
+/// </summary>
+public class ResultsViewModel : ViewModelBase
+{
+    public LocalizationService L { get; }
+    public ScheduleResult Result { get; }
+
+    public bool IsFeasible => Result.IsFeasible;
+    public int VisitCount => Result.Visits.Count;
+
+    public ResultsViewModel(LocalizationService localizer, ScheduleResult result)
+    {
+        L = localizer;
+        Result = result;
+    }
+}
