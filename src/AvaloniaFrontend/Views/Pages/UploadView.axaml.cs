@@ -91,9 +91,9 @@ public partial class UploadView : UserControl
 
             mainViewModel.ShowResults(result);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            // mainViewModel.ShowCalculationError(...);
+            mainViewModel.ShowCalculationError(exception);
         }
     }
 

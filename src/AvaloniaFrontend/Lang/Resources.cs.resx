@@ -75,4 +75,10 @@
   <data name="ReturnToFileSelection" xml:space="preserve">
     <value>Vybrat jiný soubor</value>
   </data>
+  <data name="CalculationFailed" xml:space="preserve">
+    <value>Nepodařilo se vypočítat harmonogram</value>
+  </data>
+  <data name="CalculationFailedHint" xml:space="preserve">
+    <value>Zkontrolujte, zda je sešit správně vyplněný a není otevřený v jiné aplikaci, a zkuste to znovu.</value>
+  </data>
 </root>

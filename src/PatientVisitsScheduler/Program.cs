@@ -18,7 +18,7 @@ class Program
             excelPath = "/home/zapotocf/Downloads/nurses_table.xlsx";
         }
         
-        var (nurseRequirementsList, patientRequirementsList) = ExcelReader.ReadFile(excelPath, "Sheet2");
+        var (nurseRequirementsList, patientRequirementsList) = ExcelReader.ReadFile(excelPath);
         
         
         var satRunner = new SatRunner(nurseRequirementsList, patientRequirementsList);

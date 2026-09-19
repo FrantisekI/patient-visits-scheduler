@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:AvaloniaFrontend.ViewModels.Pages"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="AvaloniaFrontend.Views.Pages.CalculationErrorView"
+             x:DataType="vm:CalculationErrorViewModel">
+    <StackPanel Width="560"
+                Spacing="20"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+        <Border Width="68"
+                Height="68"
+                Background="#FEE2E2"
+                CornerRadius="34"
+                HorizontalAlignment="Center">
+            <PathIcon Data="{StaticResource cross_regular}"
+                      Width="32"
+                      Height="32"
+                      Foreground="#C7392A"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center" />
+        </Border>
+
+        <TextBlock Text="{Binding L[CalculationFailed]}"
+                   FontSize="24"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource PrimaryTextBrush}"
+                   HorizontalAlignment="Center" />
+
+        <TextBlock Text="{Binding L[CalculationFailedHint]}"
+                   TextAlignment="Center"
+                   Foreground="{DynamicResource SecondaryTextBrush}"
+                   TextWrapping="Wrap" />
+
+        <Border Background="#FFF7F5"
+                BorderBrush="#F4C7C1"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,10">
+            <TextBlock Text="{Binding ErrorDetails}"
+                       Foreground="#9E2D20"
+                       TextWrapping="Wrap" />
+        </Border>
+
+        <Button Click="ReturnToFileSelectionButton_OnClick"
+                Content="{Binding L[ReturnToFileSelection]}"
+                Background="{DynamicResource PrimaryActionBrush}"
+                Foreground="White"
+                BorderThickness="0"
+                CornerRadius="7"
+                Padding="22,12"
+                Margin="0,18,0,0"
+                HorizontalAlignment="Center" />
+    </StackPanel>
+</UserControl>

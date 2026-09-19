@@ -1,3 +1,4 @@
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using AvaloniaFrontend.Localization;
 using AvaloniaFrontend.ViewModels.Pages;
@@ -58,5 +59,13 @@ public partial class MainViewModel : ViewModelBase
     public void ShowResults(ScheduleResult result)
     {
         CurrentPage = new ResultsViewModel(L, result);
+    }
+
+    /// <summary>
+    /// Displays an error encountered while importing requirements or calculating a schedule.
+    /// </summary>
+    public void ShowCalculationError(Exception exception)
+    {
+        CurrentPage = new CalculationErrorViewModel(L, exception);
     }
 }

@@ -75,4 +75,10 @@
   <data name="ReturnToFileSelection" xml:space="preserve">
     <value>Choose another file</value>
   </data>
+  <data name="CalculationFailed" xml:space="preserve">
+    <value>Could not calculate the schedule</value>
+  </data>
+  <data name="CalculationFailedHint" xml:space="preserve">
+    <value>Check that the workbook is valid and is not open in another application, then try again.</value>
+  </data>
 </root>
