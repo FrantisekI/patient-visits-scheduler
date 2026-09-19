@@ -1,6 +1,25 @@
-.PHONY: all build run test coverage open-coverage clean
+.PHONY: all build run test coverage open-coverage clean avalonia
 
 all: build
+
+# Create an Avalonia UserControl under src/AvaloniaFrontend.
+# Usage: make avalonia LOCATION=Views/Pages/ResultsView
+avalonia:
+ifndef LOCATION
+	$(error Usage: make avalonia LOCATION=Views/Pages/ResultsView)
+endif
+	@case "$(LOCATION)" in \
+		Views/*) ;; \
+		*) echo "LOCATION must be relative to src/AvaloniaFrontend and start with Views/." >&2; exit 2 ;; \
+	esac
+	@control_path="$(LOCATION)"; \
+	control_name="$${control_path##*/}"; \
+	control_directory="$${control_path%/*}"; \
+	namespace="AvaloniaFrontend.$$(printf '%s' "$$control_directory" | tr '/' '.')"; \
+	dotnet new avalonia.usercontrol \
+		-n "$$control_name" \
+		--namespace "$$namespace" \
+		-o "src/AvaloniaFrontend/$$control_directory"
 
 # Run the console application
 run:

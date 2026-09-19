@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ApplicationTitle" xml:space="preserve">
+    <value>Terrain Assistant Scheduler</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Language:</value>
+  </data>
+  <data name="LanguageCzech" xml:space="preserve">
+    <value>CZ – Czech</value>
+  </data>
+  <data name="LanguageEnglish" xml:space="preserve">
+    <value>EN – English</value>
+  </data>
+  <data name="AdvancedSettings" xml:space="preserve">
+    <value>Advanced settings and strategies</value>
+  </data>
+  <data name="UploadHeading" xml:space="preserve">
+    <value>Drop your weekly requirements file here</value>
+  </data>
+  <data name="UploadFileTypeHint" xml:space="preserve">
+    <value>Excel workbook (.xlsx)</value>
+  </data>
+  <data name="BrowseFile" xml:space="preserve">
+    <value>Browse Excel file…</value>
+  </data>
+  <data name="FilePickerTitle" xml:space="preserve">
+    <value>Select the requirements workbook</value>
+  </data>
+  <data name="ExcelWorkbooks" xml:space="preserve">
+    <value>Excel workbooks</value>
+  </data>
+  <data name="SelectedFile" xml:space="preserve">
+    <value>Selected file</value>
+  </data>
+  <data name="CalculateSchedule" xml:space="preserve">
+    <value>Calculate schedule</value>
+  </data>
+</root>
