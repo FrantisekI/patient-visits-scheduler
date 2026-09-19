@@ -1,4 +1,8 @@
-.PHONY: all build run test coverage open-coverage clean avalonia
+.PHONY: all build run test coverage open-coverage clean avalonia publish publish-windows publish-linux
+
+FRONTEND_PROJECT := src/AvaloniaFrontend/AvaloniaFrontend.csproj
+PUBLISH_DIR := artifacts
+PUBLISH_OPTIONS := --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false
 
 all: build
 
@@ -28,6 +32,15 @@ run:
 # Build the solution
 build:
 	dotnet build src/src.sln
+
+# Create self-contained release executables. They include the .NET runtime.
+publish: publish-windows publish-linux
+
+publish-windows:
+	dotnet publish $(FRONTEND_PROJECT) -c Release -r win-x64 $(PUBLISH_OPTIONS) -o $(PUBLISH_DIR)/PatientVisitsScheduler-win-x64
+
+publish-linux:
+	dotnet publish $(FRONTEND_PROJECT) -c Release -r linux-x64 $(PUBLISH_OPTIONS) -o $(PUBLISH_DIR)/PatientVisitsScheduler-linux-x64
 
 # Run unit tests
 test:
