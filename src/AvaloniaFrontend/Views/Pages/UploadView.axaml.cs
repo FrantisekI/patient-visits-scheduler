@@ -89,7 +89,7 @@ public partial class UploadView : UserControl
             var result = await Task.Run(
                 () => new ScheduleCalculationService().Calculate(filePath, progress));
 
-            mainViewModel.ShowResults(result);
+            mainViewModel.ShowResults(result, filePath);
         }
         catch (Exception exception)
         {

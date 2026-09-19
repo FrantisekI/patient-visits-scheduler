@@ -56,9 +56,9 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>
     /// Displays the result of a completed schedule calculation.
     /// </summary>
-    public void ShowResults(ScheduleResult result)
+    public void ShowResults(ScheduleResult result, string sourceWorkbookPath)
     {
-        CurrentPage = new ResultsViewModel(L, result);
+        CurrentPage = new ResultsViewModel(L, result, sourceWorkbookPath);
     }
 
     /// <summary>

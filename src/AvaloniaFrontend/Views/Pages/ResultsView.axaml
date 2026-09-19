@@ -69,6 +69,7 @@
                     HorizontalAlignment="Center">
             <Button Width="270"
                     Height="126"
+                    Click="DownloadScheduleButton_OnClick"
                     Background="#2F765D"
                     Foreground="White"
                     BorderThickness="0"
@@ -90,7 +91,7 @@
 
             <Button Width="270"
                     Height="126"
-                    IsEnabled="False"
+                    Click="SaveToExistingWorkbookButton_OnClick"
                     BorderThickness="0"
                     CornerRadius="8">
                 <StackPanel Orientation="Horizontal"

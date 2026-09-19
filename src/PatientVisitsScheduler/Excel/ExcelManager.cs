@@ -73,5 +73,68 @@ public class ExcelManager
 
         workbook.Save();
     }
-}
 
+    /// <summary>
+    /// Exports the schedule to a newly created worksheet, preserving all existing worksheets.
+    /// </summary>
+    /// <param name="schedule">The schedule result to export.</param>
+    /// <param name="strategyKey">Key of the export strategy to use.</param>
+    /// <param name="options">Optional export settings. A unique worksheet name is derived from its sheet name.</param>
+    public void ExportScheduleToNewWorksheet(
+        ScheduleResult schedule,
+        string strategyKey = "basic-dump",
+        ExportOptions? options = null)
+    {
+        options ??= new ExportOptions(WeekStartDate: DateOnly.FromDateTime(DateTime.Today));
+
+        if (!File.Exists(FilePath))
+        {
+            throw new FileNotFoundException($"Trying to write to '{FilePath}', file does not exist.", FilePath);
+        }
+
+        using var workbook = new XLWorkbook(FilePath);
+        var sheetName = GetAvailableWorksheetName(workbook, options.SheetName);
+        var worksheet = workbook.Worksheets.Add(sheetName);
+
+        Registry.GetStrategy(strategyKey).Export(worksheet, schedule, options with { SheetName = sheetName });
+        workbook.Save();
+    }
+
+    /// <summary>
+    /// Creates a new workbook containing the exported schedule.
+    /// </summary>
+    /// <param name="filePath">Destination path for the new workbook.</param>
+    /// <param name="schedule">The schedule result to export.</param>
+    /// <param name="strategyKey">Key of the export strategy to use.</param>
+    /// <param name="options">Optional export settings.</param>
+    public static void CreateWorkbookWithSchedule(
+        string filePath,
+        ScheduleResult schedule,
+        string strategyKey = "basic-dump",
+        ExportOptions? options = null)
+    {
+        options ??= new ExportOptions(WeekStartDate: DateOnly.FromDateTime(DateTime.Today));
+
+        using var workbook = new XLWorkbook();
+        var worksheet = workbook.Worksheets.Add(options.SheetName);
+        new ExportStrategyRegistry().GetStrategy(strategyKey).Export(worksheet, schedule, options);
+        workbook.SaveAs(filePath);
+    }
+
+    private static string GetAvailableWorksheetName(XLWorkbook workbook, string preferredName)
+    {
+        if (!workbook.TryGetWorksheet(preferredName, out _))
+        {
+            return preferredName;
+        }
+
+        for (var suffix = 2; ; suffix++)
+        {
+            var candidate = $"{preferredName} ({suffix})";
+            if (!workbook.TryGetWorksheet(candidate, out _))
+            {
+                return candidate;
+            }
+        }
+    }
+}

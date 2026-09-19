@@ -1,3 +1,4 @@
+using System;
 using AvaloniaFrontend.Localization;
 using PatientVisitsScheduler.Data;
 
@@ -10,13 +11,20 @@ public class ResultsViewModel : ViewModelBase
 {
     public LocalizationService L { get; }
     public ScheduleResult Result { get; }
+    public string SourceWorkbookPath { get; }
 
     public bool IsFeasible => Result.IsFeasible;
     public int VisitCount => Result.Visits.Count;
 
-    public ResultsViewModel(LocalizationService localizer, ScheduleResult result)
+    public ResultsViewModel(
+        LocalizationService localizer,
+        ScheduleResult result,
+        string sourceWorkbookPath)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceWorkbookPath);
+
         L = localizer;
         Result = result;
+        SourceWorkbookPath = sourceWorkbookPath;
     }
 }
