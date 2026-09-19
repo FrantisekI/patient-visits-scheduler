@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using AvaloniaFrontend.Localization;
@@ -7,6 +8,7 @@ using AvaloniaFrontend.ViewModels;
 using AvaloniaFrontend.ViewModels.Pages;
 using AvaloniaFrontend.Views;
 using PatientVisitsScheduler.Excel;
+using PatientVisitsScheduler.UiInterface;
 
 namespace AvaloniaFrontend.Views.Pages;
 
@@ -66,13 +68,37 @@ public partial class UploadView : UserControl
         }
     }
 
-    private void CalculateScheduleButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void CalculateScheduleButton_OnClick(
+        object? sender,
+        Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (TopLevel.GetTopLevel(this)?.DataContext is MainViewModel mainViewModel)
+        if (DataContext is not UploadViewModel uploadViewModel ||
+            string.IsNullOrWhiteSpace(uploadViewModel.SelectedFilePath) ||
+            TopLevel.GetTopLevel(this)?.DataContext is not MainViewModel mainViewModel)
         {
-            mainViewModel.ShowSolverRunning();
+            return;
+        }
+
+        var filePath = uploadViewModel.SelectedFilePath;
+
+        mainViewModel.ShowSolverRunning();
+
+        try
+        {
+            IProgress<ScheduleCalculationProgress> progress = new Progress<ScheduleCalculationProgress>();
+            var result = await Task.Run(
+                () => new ScheduleCalculationService().Calculate(filePath, progress));
+
+            Console.WriteLine("CALCULATED");
+            // mainViewModel.ShowResults(result);
+        }
+        catch (Exception)
+        {
+            // mainViewModel.ShowCalculationError(...);
         }
     }
+
+
 
     private static string? GetDroppedWorkbookPath(DragEventArgs e)
     {
