@@ -6,41 +6,31 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="AvaloniaFrontend.Views.Pages.SolverRunningView"
              x:DataType="vm:SolverRunningViewModel">
-    <Grid>
-        <Border Width="520"
-                Padding="40"
-                Background="White"
-                BorderBrush="#E2E8F0"
-                BorderThickness="1"
-                CornerRadius="16"
-                BoxShadow="0 16 32 0 #260F172A"
+    <StackPanel Spacing="32"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center">
-            <StackPanel Spacing="32">
-                <TextBlock Text="{Binding L[SolvingSchedule]}"
-                           FontSize="22"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource PrimaryTextBrush}"
-                           HorizontalAlignment="Center" />
+        <TextBlock Text="{Binding L[SolvingSchedule]}"
+                   FontSize="22"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource PrimaryTextBrush}"
+                   HorizontalAlignment="Center" />
 
-                <Grid Width="52" Height="52" HorizontalAlignment="Center">
-                    <Ellipse Stroke="#DCEBE4" StrokeThickness="7" />
-                    <Ellipse x:Name="Spinner"
-                             Stroke="#7CA992"
-                             StrokeThickness="7"
-                             StrokeDashArray="4,16"
-                             StrokeLineCap="Round" />
-                </Grid>
+        <Grid Width="52" Height="52" HorizontalAlignment="Center">
+            <Ellipse Stroke="#DCEBE4" StrokeThickness="7" />
+            <Ellipse x:Name="Spinner"
+                     Stroke="#7CA992"
+                     StrokeThickness="7"
+                     StrokeDashArray="4,16"
+                     StrokeLineCap="Round" />
+        </Grid>
 
-                <Button Click="CancelButton_OnClick"
-                        Content="{Binding L[CancelCalculation]}"
-                        Background="#D14B32"
-                        Foreground="White"
-                        BorderThickness="0"
-                        CornerRadius="7"
-                        Padding="18,12"
-                        HorizontalContentAlignment="Center" />
-            </StackPanel>
-        </Border>
-    </Grid>
+        <Button Click="CancelButton_OnClick"
+                Content="{Binding L[CancelCalculation]}"
+                Background="#D14B32"
+                Foreground="White"
+                BorderThickness="0"
+                CornerRadius="7"
+                Padding="18,12"
+                HorizontalContentAlignment="Center" />
+    </StackPanel>
 </UserControl>
