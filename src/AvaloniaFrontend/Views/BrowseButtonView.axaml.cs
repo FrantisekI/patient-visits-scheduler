@@ -3,6 +3,7 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using AvaloniaFrontend.ViewModels.Pages;
 using PatientVisitsScheduler.Excel;
 
 namespace AvaloniaFrontend.Views;
@@ -18,14 +19,17 @@ public partial class BrowseButtonView : UserControl
         if (storageProvider is null)
             return;
 
+        if (DataContext is not UploadViewModel { L: var localizer })
+            return;
+
         var files = await storageProvider.OpenFilePickerAsync(
             new FilePickerOpenOptions
             {
-                Title = "Vyberte tabulku s požadavky",
+                Title = localizer["FilePickerTitle"],
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {
-                    new FilePickerFileType("Excel workbooks")
+                    new FilePickerFileType(localizer["ExcelWorkbooks"])
                     {
                         Patterns = ExcelFileTypes.SupportedExtensions
                             .Select(extension => $"*{extension}")

@@ -35,7 +35,7 @@
                           VerticalAlignment="Center" />
             </Border>
 
-            <TextBlock Text="Sem přetáhněte týdenní tabulku s požadavky"
+            <TextBlock Text="{Binding L[UploadHeading]}"
                        FontWeight="SemiBold"
                        FontSize="16"
                        Foreground="{DynamicResource PrimaryTextBrush}"
@@ -58,7 +58,7 @@
                               Foreground="#0F8A70"
                               VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2">
-                        <TextBlock Text="Vybraný soubor"
+                        <TextBlock Text="{Binding L[SelectedFile]}"
                                    FontSize="11"
                                    Foreground="{DynamicResource SecondaryTextBrush}" />
                         <TextBlock Text="{Binding SelectedFileName}"
@@ -73,7 +73,7 @@
                 </Grid>
             </Border>
 
-            <Button Content="Spustit hledání rozvrhu"
+            <Button Content="{Binding L[CalculateSchedule]}"
                     IsEnabled="{Binding HasSelectedFile}"
                     Width="360"
                     Background="{DynamicResource PrimaryActionBrush}"

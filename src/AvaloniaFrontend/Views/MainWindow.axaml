@@ -8,7 +8,7 @@
         x:Class="AvaloniaFrontend.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="AvaloniaFrontend">
+        Title="{Binding L[ApplicationTitle]}">
 
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,

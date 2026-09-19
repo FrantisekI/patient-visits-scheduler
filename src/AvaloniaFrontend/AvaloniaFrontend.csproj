@@ -29,6 +29,17 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Update="Lang\Resources.resx">
+            <Generator>MSBuild:Compile</Generator>
+            <StronglyTypedFileName>$(IntermediateOutputPath)Resources.Designer.cs</StronglyTypedFileName>
+            <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+            <StronglyTypedNamespace>AvaloniaFrontend.Lang</StronglyTypedNamespace>
+            <StronglyTypedClassName>Resources</StronglyTypedClassName>
+            <PublicClass>true</PublicClass>
+        </EmbeddedResource>
+    </ItemGroup>
+
+    <ItemGroup>
       <Compile Update="Views\Components\FooterView.axaml.cs">
         <DependentUpon>FooterView.axaml</DependentUpon>
         <SubType>Code</SubType>
@@ -38,4 +49,5 @@
         <SubType>Code</SubType>
       </Compile>
     </ItemGroup>
+
 </Project>

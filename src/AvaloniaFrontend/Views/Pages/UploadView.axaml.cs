@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
+using AvaloniaFrontend.Localization;
 using AvaloniaFrontend.ViewModels.Pages;
 using AvaloniaFrontend.Views;
 using PatientVisitsScheduler.Excel;

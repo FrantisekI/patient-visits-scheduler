@@ -2,8 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:AvaloniaFrontend.ViewModels.Pages"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="AvaloniaFrontend.Views.BrowseButtonView">
+             x:Class="AvaloniaFrontend.Views.BrowseButtonView"
+             x:DataType="vm:UploadViewModel">
     <Button Click="BrowseFile_Click"
             Background="{DynamicResource BrowseButtonBrush}"
             Foreground="White"
@@ -16,7 +18,7 @@
                       Width="18"
                       Height="18"
                       VerticalAlignment="Center" />
-            <TextBlock Text="Vybrat soubor Excel…"
+            <TextBlock Text="{Binding L[BrowseFile]}"
                        FontWeight="SemiBold"
                        VerticalAlignment="Center" />
         </StackPanel>

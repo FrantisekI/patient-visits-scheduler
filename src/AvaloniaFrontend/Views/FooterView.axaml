@@ -2,8 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:AvaloniaFrontend.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="AvaloniaFrontend.FooterView">
+             x:Class="AvaloniaFrontend.FooterView"
+             x:DataType="vm:MainViewModel">
 
     <Border BorderBrush="{DynamicResource FooterBorderBrush}"
             BorderThickness="0,1,0,0"
@@ -19,7 +21,10 @@
                     Cursor="Hand">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="⚙" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" />
-                    <TextBlock Text="Pokročilá nastavení a strategie ⌵"
+                    <TextBlock Text="{Binding L[AdvancedSettings]}"
+                               FontSize="12"
+                               Foreground="{DynamicResource SecondaryTextBrush}" />
+                    <TextBlock Text="⌵"
                                FontSize="12"
                                Foreground="{DynamicResource SecondaryTextBrush}" />
                 </StackPanel>
