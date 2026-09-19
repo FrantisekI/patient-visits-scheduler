@@ -45,7 +45,7 @@ public class ExcelManager
         ExportOptions? options = null)
     {
         options ??= new ExportOptions(
-            WeekStartDate: DateOnly.FromDateTime(DateTime.Today)
+            WeekStartDate: GetCurrentWeekMonday()
         );
 
         var strategy = Registry.GetStrategy(strategyKey);
@@ -85,7 +85,7 @@ public class ExcelManager
         string strategyKey = "basic-dump",
         ExportOptions? options = null)
     {
-        options ??= new ExportOptions(WeekStartDate: DateOnly.FromDateTime(DateTime.Today));
+        options ??= new ExportOptions(WeekStartDate: GetCurrentWeekMonday());
 
         if (!File.Exists(FilePath))
         {
@@ -113,7 +113,7 @@ public class ExcelManager
         string strategyKey = "basic-dump",
         ExportOptions? options = null)
     {
-        options ??= new ExportOptions(WeekStartDate: DateOnly.FromDateTime(DateTime.Today));
+        options ??= new ExportOptions(WeekStartDate: GetCurrentWeekMonday());
 
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add(options.SheetName);
@@ -136,5 +136,15 @@ public class ExcelManager
                 return candidate;
             }
         }
+    }
+
+    /// <summary>
+    /// Gets the Monday that starts the current calendar week.
+    /// </summary>
+    private static DateOnly GetCurrentWeekMonday()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var daysSinceMonday = ((int)today.DayOfWeek + 6) % 7;
+        return today.AddDays(-daysSinceMonday);
     }
 }
