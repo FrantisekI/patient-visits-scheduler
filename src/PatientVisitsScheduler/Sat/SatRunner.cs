@@ -46,7 +46,10 @@ public class SatRunner
 
         if (status is not (CpSolverStatus.Optimal or CpSolverStatus.Feasible))
         {
-            return new ScheduleResult(false, []);
+            // TODO: Add user-facing ScheduleIssue values here. Give each explainable
+            // constraint an assumption literal, then map the solver's infeasibility
+            // core back to messages and pass them as ScheduleResult.Issues.
+            return new ScheduleResult(false, [], []);
         }
 
         var nurseLookup = NurseRequirements.ToDictionary(n => n.Id);
@@ -73,7 +76,7 @@ public class SatRunner
             }
         }
 
-        return new ScheduleResult(true, visits);
+        return new ScheduleResult(true, visits, []);
     }
 
     private sealed class CancellableSolutionCallback(CancellationToken cancellationToken)

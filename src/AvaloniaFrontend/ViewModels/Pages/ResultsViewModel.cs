@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AvaloniaFrontend.Localization;
 using PatientVisitsScheduler.Data;
 
@@ -15,6 +16,8 @@ public class ResultsViewModel : ViewModelBase
 
     public bool IsFeasible => Result.IsFeasible;
     public int VisitCount => Result.Visits.Count;
+    public IReadOnlyList<ScheduleIssue> Issues => Result.Issues;
+    public bool HasIssues => Issues.Count > 0;
 
     public ResultsViewModel(
         LocalizationService localizer,

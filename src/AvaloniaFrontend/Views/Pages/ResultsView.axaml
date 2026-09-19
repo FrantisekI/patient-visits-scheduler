@@ -51,6 +51,25 @@
                    Foreground="{DynamicResource PrimaryTextBrush}"
                    HorizontalAlignment="Center" />
 
+        <Border IsVisible="{Binding HasIssues}"
+                Width="560"
+                Background="#FFF7F5"
+                BorderBrush="#F4C7C1"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,10">
+            <ItemsControl ItemsSource="{Binding Issues}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Message}"
+                                   Foreground="#9E2D20"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
         <Border IsVisible="{Binding IsFeasible}"
                 Background="#ECFDF5"
                 BorderBrush="#A7E4D1"
