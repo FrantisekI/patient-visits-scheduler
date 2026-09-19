@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using AvaloniaFrontend.Localization;
 using AvaloniaFrontend.ViewModels.Pages;
@@ -22,6 +23,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private LanguageOption? _selectedLanguage;
 
+    private CancellationTokenSource? _calculationCancellation;
+
     public MainViewModel(LocalizationService localizer)
     {
         L = localizer;
@@ -43,6 +46,37 @@ public partial class MainViewModel : ViewModelBase
     public void ShowSolverRunning()
     {
         CurrentPage = new SolverRunningViewModel(L);
+    }
+
+    /// <summary>
+    /// Starts a cancellable calculation, cancelling any older calculation first.
+    /// </summary>
+    public CancellationTokenSource StartCalculation()
+    {
+        CancelCalculation();
+        _calculationCancellation = new CancellationTokenSource();
+        return _calculationCancellation;
+    }
+
+    /// <summary>
+    /// Requests that the currently running calculation stops.
+    /// </summary>
+    public void CancelCalculation()
+    {
+        _calculationCancellation?.Cancel();
+    }
+
+    /// <summary>
+    /// Releases a completed calculation's cancellation resources.
+    /// </summary>
+    public void FinishCalculation(CancellationTokenSource cancellation)
+    {
+        if (ReferenceEquals(_calculationCancellation, cancellation))
+        {
+            _calculationCancellation = null;
+        }
+
+        cancellation.Dispose();
     }
 
     /// <summary>

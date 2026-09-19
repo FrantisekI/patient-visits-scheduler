@@ -1,5 +1,6 @@
 using Google.OrTools.Sat;
 using PatientVisitsScheduler.Data;
+using System.Threading;
 using static PatientVisitsScheduler.AppData;
 
 namespace PatientVisitsScheduler.Sat;
@@ -15,8 +16,14 @@ public class SatRunner
         PatientRequirements = patientRequirements;
     }
 
-    public ScheduleResult Run()
+    /// <summary>
+    /// Calculates a schedule and stops the CP-SAT search if cancellation is requested.
+    /// </summary>
+    /// <param name="cancellationToken">A token that can stop an in-progress search.</param>
+    public ScheduleResult Run(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         CpModel model = new CpModel();
 
         // Which nurse visits which patient:
@@ -24,9 +31,18 @@ public class SatRunner
 
         // When nurse visits a patient:
         var (nurseDailyIntervals, patientStarts) = CreateNurseIntervalsVars(model, isAssigned);
-        
+
+        cancellationToken.ThrowIfCancellationRequested();
+
         CpSolver solver = new();
-        CpSolverStatus status = solver.Solve(model);
+        var callback = new CancellableSolutionCallback(cancellationToken);
+
+        // StopSearch is safe to request from the UI thread through this registration.
+        // The callback is also used by CP-SAT while it is searching for solutions.
+        using var cancellationRegistration = cancellationToken.Register(callback.StopSearch);
+        CpSolverStatus status = solver.Solve(model, callback);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (status is not (CpSolverStatus.Optimal or CpSolverStatus.Feasible))
         {
@@ -58,6 +74,18 @@ public class SatRunner
         }
 
         return new ScheduleResult(true, visits);
+    }
+
+    private sealed class CancellableSolutionCallback(CancellationToken cancellationToken)
+        : CpSolverSolutionCallback
+    {
+        public override void OnSolutionCallback()
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                StopSearch();
+            }
+        }
     }
 
     private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar> Intervals, 

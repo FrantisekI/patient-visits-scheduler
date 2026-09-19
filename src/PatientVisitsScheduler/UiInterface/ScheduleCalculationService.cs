@@ -1,6 +1,7 @@
 using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.Sat;
+using System.Threading;
 
 namespace PatientVisitsScheduler.UiInterface;
 public enum ScheduleCalculationStage
@@ -20,13 +21,17 @@ public class ScheduleCalculationService
 {
     public ScheduleResult Calculate(
         string workbookPath,
-        IProgress<ScheduleCalculationProgress>? progress = null)
+        IProgress<ScheduleCalculationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         progress?.Report(new(
             ScheduleCalculationStage.ReadingWorkbook,
             "Reading workbook…"));
 
         var (nurses, patients) = ExcelReader.ReadFile(workbookPath);
+        cancellationToken.ThrowIfCancellationRequested();
 
         progress?.Report(new(
             ScheduleCalculationStage.BuildingModel,
@@ -38,7 +43,7 @@ public class ScheduleCalculationService
             ScheduleCalculationStage.Solving,
             "Solving schedule…"));
 
-        return satRunner.Run();
+        return satRunner.Run(cancellationToken);
     }
 
 }

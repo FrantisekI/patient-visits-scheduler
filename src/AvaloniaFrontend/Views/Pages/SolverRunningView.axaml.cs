@@ -29,6 +29,7 @@ public partial class SolverRunningView : UserControl
     {
         if (TopLevel.GetTopLevel(this)?.DataContext is MainViewModel mainViewModel)
         {
+            mainViewModel.CancelCalculation();
             mainViewModel.ShowUpload();
         }
     }

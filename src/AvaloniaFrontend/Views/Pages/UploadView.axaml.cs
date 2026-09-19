@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -80,6 +81,7 @@ public partial class UploadView : UserControl
         }
 
         var filePath = uploadViewModel.SelectedFilePath;
+        var calculationCancellation = mainViewModel.StartCalculation();
         
         mainViewModel.ShowSolverRunning();
 
@@ -87,13 +89,25 @@ public partial class UploadView : UserControl
         {
             IProgress<ScheduleCalculationProgress> progress = new Progress<ScheduleCalculationProgress>();
             var result = await Task.Run(
-                () => new ScheduleCalculationService().Calculate(filePath, progress));
+                () => new ScheduleCalculationService().Calculate(
+                    filePath, progress, calculationCancellation.Token));
 
-            mainViewModel.ShowResults(result, filePath);
+            if (!calculationCancellation.IsCancellationRequested)
+            {
+                mainViewModel.ShowResults(result, filePath);
+            }
+        }
+        catch (OperationCanceledException) when (calculationCancellation.IsCancellationRequested)
+        {
+            // The Cancel button already returned the user to the upload screen.
         }
         catch (Exception exception)
         {
             mainViewModel.ShowCalculationError(exception);
+        }
+        finally
+        {
+            mainViewModel.FinishCalculation(calculationCancellation);
         }
     }
 
