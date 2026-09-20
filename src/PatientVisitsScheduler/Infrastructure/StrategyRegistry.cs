@@ -1,0 +1,40 @@
+namespace PatientVisitsScheduler.Infrastructure;
+
+public interface IStrategyType
+{
+    public string Key { get; }
+}
+
+public class StrategyRegistry<T> where T : IStrategyType
+{
+    private readonly Dictionary<string, T> _strategies = 
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// In concrete strategy registry add to the constructor all the build in strategies.
+    /// </summary>
+    public StrategyRegistry() {}
+
+    public void Register(T strategy)
+    {
+        _strategies[strategy.Key] = strategy;
+    }
+
+    /// <summary>
+    /// Lookup an Strategy in a registry and return it, if not existent, throw.
+    /// </summary>
+    /// <param name="key">Unique identifier of a strategy you want to select (strategy should be added via `Register`)</param>
+    /// <returns>Strategy that corresponds to the given key.</returns>
+    /// <exception cref="ArgumentException">When the strategy name (key) is not in known strategies</exception>
+    public T GetStrategy(string key)
+    {
+        if (_strategies.TryGetValue(key, out var strategy))
+        {
+            return strategy;
+        }
+
+        throw new ArgumentException($"Export strategy '{key}' not found. Available strategies: {string.Join(", ", _strategies.Keys)}");
+    }
+
+    public IEnumerable<T> GetAll() => _strategies.Values;
+}

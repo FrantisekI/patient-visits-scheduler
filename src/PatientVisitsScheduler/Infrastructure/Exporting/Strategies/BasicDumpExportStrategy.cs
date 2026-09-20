@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using PatientVisitsScheduler.Data;
+using PatientVisitsScheduler.Infrastructure.Exporting;
 
 namespace PatientVisitsScheduler.Excel.Strategies;
 
