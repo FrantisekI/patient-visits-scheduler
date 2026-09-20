@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Excel;
-using PatientVisitsScheduler.OrToolsTutorial;
 using PatientVisitsScheduler.Sat;
 
 namespace PatientVisitsScheduler;
