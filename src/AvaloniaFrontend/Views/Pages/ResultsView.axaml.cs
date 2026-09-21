@@ -50,7 +50,7 @@ public partial class ResultsView : UserControl
         }
 
         await ExportAsync(
-            () => ExcelManager.CreateWorkbookWithSchedule(file.Path.LocalPath, viewModel.Result));
+            () => new ExcelManager(file.Path.LocalPath).CreateWorkbookWithSchedule(viewModel.Result));
     }
 
     private async void SaveToExistingWorkbookButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

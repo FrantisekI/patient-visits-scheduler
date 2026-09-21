@@ -54,10 +54,15 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
                 throw new InvalidDataException($"The Excel workbook '{filePath}' contains no worksheets.");
             }
 
-            // Select the target sheet (or fall back to the last worksheet)
+            // Select the requested sheet, or use the last worksheet by default.
             IXLWorksheet worksheet;
-            if (sheetName != null && workbook.Worksheets.Contains(sheetName))
+            if (sheetName is not null)
             {
+                if (!workbook.Worksheets.Contains(sheetName))
+                {
+                    throw new InvalidDataException($"Worksheet '{sheetName}' was not found in '{filePath}'.");
+                }
+
                 worksheet = workbook.Worksheet(sheetName);
             }
             else

@@ -18,6 +18,23 @@ public class StrategyRegistry<T> where T : IStrategyType
 
     public void Register(T strategy)
     {
+        ArgumentNullException.ThrowIfNull(strategy);
+
+        if (!_strategies.TryAdd(strategy.Key, strategy))
+        {
+            throw new ArgumentException($"A strategy with key '{strategy.Key}' is already registered.", nameof(strategy));
+        }
+    }
+
+    public void Replace(T strategy)
+    {
+        ArgumentNullException.ThrowIfNull(strategy);
+
+        if (!_strategies.ContainsKey(strategy.Key))
+        {
+            throw new ArgumentException($"Strategy '{strategy.Key}' is not registered and cannot be replaced.", nameof(strategy));
+        }
+
         _strategies[strategy.Key] = strategy;
     }
 
@@ -34,7 +51,7 @@ public class StrategyRegistry<T> where T : IStrategyType
             return strategy;
         }
 
-        throw new ArgumentException($"Export strategy '{key}' not found. Available strategies: {string.Join(", ", _strategies.Keys)}");
+        throw new ArgumentException($"Strategy '{key}' not found. Available strategies: {string.Join(", ", _strategies.Keys)}", nameof(key));
     }
 
     public IEnumerable<T> GetAll() => _strategies.Values;

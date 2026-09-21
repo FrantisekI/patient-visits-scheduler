@@ -35,7 +35,7 @@ public class ExcelManager
     public (List<NurseRequirements> Nurses, List<PatientRequirements> Patients) ReadInput(string? sheetName = null, string strategyKey =  "basic-read")
     {
         IScheduleInputLoaderStrategy readingStrategy = LoaderRegistry.GetStrategy(strategyKey);
-        var requirements = readingStrategy.Read(FilePath);
+        var requirements = readingStrategy.Read(FilePath, new ReaderOptions(sheetName));
         
         
         return (requirements.Nurses, requirements.Patients);
@@ -113,12 +113,10 @@ public class ExcelManager
     /// <summary>
     /// Creates a new workbook containing the exported schedule.
     /// </summary>
-    /// <param name="filePath">Destination path for the new workbook.</param>
     /// <param name="schedule">The schedule result to export.</param>
     /// <param name="strategyKey">Key of the export strategy to use.</param>
     /// <param name="options">Optional export settings.</param>
-    public static void CreateWorkbookWithSchedule(
-        string filePath,
+    public void CreateWorkbookWithSchedule(
         ScheduleResult schedule,
         string strategyKey = "basic-dump",
         ExportOptions? options = null)
@@ -127,8 +125,8 @@ public class ExcelManager
 
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add(options.SheetName);
-        new ExportStrategyRegistry().GetStrategy(strategyKey).Export(worksheet, schedule, options);
-        workbook.SaveAs(filePath);
+        ExportRegistry.GetStrategy(strategyKey).Export(worksheet, schedule, options);
+        workbook.SaveAs(FilePath);
     }
 
     private static string GetAvailableWorksheetName(XLWorkbook workbook, string preferredName)
