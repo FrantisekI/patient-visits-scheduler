@@ -34,8 +34,8 @@ public class SatRunnerTests
             new PatientRequirements("Patient 2", Time.FromHours(3), 3)
         };
 
-        var runner = new SatRunner(nurses, patients);
-        var status = runner.Run();
+        var runner = new SatRunner();
+        var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
 
         Assert.True(status.IsFeasible);
     }
@@ -54,8 +54,8 @@ public class SatRunnerTests
             new PatientRequirements("Patient Impossible", Time.FromHours(12), 6)
         };
 
-        var runner = new SatRunner(nurses, patients);
-        var status = runner.Run();
+        var runner = new SatRunner();
+        var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
 
         Assert.Equal(false, status.IsFeasible);
     }
@@ -77,8 +77,8 @@ public class SatRunnerTests
             new PatientRequirements("Patient Heavy C", Time.FromHours(25), 5)
         };
 
-        var runner = new SatRunner(nurses, patients);
-        var status = runner.Run();
+        var runner = new SatRunner();
+        var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
 
         Assert.Equal(false, status.IsFeasible);
     }
@@ -101,10 +101,10 @@ public class SatRunnerTests
             patients.Add(new PatientRequirements($"Patient #{i}", Time.FromHours(totalHours), visits));
         }
 
-        var runner = new SatRunner(nurses, patients);
+        var runner = new SatRunner();
         var watch = System.Diagnostics.Stopwatch.StartNew();
         
-        var status = runner.Run();
+        var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
         
         watch.Stop();
         
