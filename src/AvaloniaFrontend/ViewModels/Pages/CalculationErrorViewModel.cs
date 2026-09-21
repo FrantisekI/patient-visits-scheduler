@@ -14,6 +14,8 @@ public class CalculationErrorViewModel : ViewModelBase
     public CalculationErrorViewModel(LocalizationService localizer, Exception exception)
     {
         L = localizer;
-        ErrorDetails = exception.Message;
+        // ToString includes the inner exception and stack trace. The message alone
+        // hides the native-library failure that is needed to diagnose solver errors.
+        ErrorDetails = exception.ToString();
     }
 }
