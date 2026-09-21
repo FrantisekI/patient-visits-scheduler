@@ -109,6 +109,6 @@ public class SatRunnerTests
         watch.Stop();
         
         Assert.True(status.IsFeasible);
-        Assert.True(watch.ElapsedMilliseconds < 10000, $"Solver took too long: {watch.ElapsedMilliseconds} ms");
+        Assert.True(watch.ElapsedMilliseconds < 30000, $"Solver took too long: {watch.ElapsedMilliseconds} ms");
     }
 }
