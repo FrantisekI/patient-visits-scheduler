@@ -2,7 +2,8 @@ using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.Sat;
 using System.Threading;
-using PatientVisitsScheduler.Infrastructure.FileReading.Strategies;
+using PatientVisitsScheduler.Infrastructure.FileReading;
+using PatientVisitsScheduler.Infrastructure.Solving;
 
 namespace PatientVisitsScheduler.UiInterface;
 public enum ScheduleCalculationStage
@@ -20,6 +21,17 @@ public record ScheduleCalculationProgress(
 
 public class ScheduleCalculationService
 {
+    public LoaderStrategyRegistry LoaderRegistry { get; }
+    public SolverStrategyRegistry SolverRegistry { get; }
+
+    public ScheduleCalculationService(
+        LoaderStrategyRegistry? loaderRegistry = null,
+        SolverStrategyRegistry? solverRegistry = null)
+    {
+        LoaderRegistry = loaderRegistry ?? new LoaderStrategyRegistry();
+        SolverRegistry = solverRegistry ?? new SolverStrategyRegistry();
+    }
+
     public ScheduleResult Calculate(
         string workbookPath,
         IProgress<ScheduleCalculationProgress>? progress = null,
@@ -31,16 +43,14 @@ public class ScheduleCalculationService
             ScheduleCalculationStage.ReadingWorkbook,
             "Reading workbook…"));
 
-        var nursePatientBasicReadingStrategy = new NursePatientBasicReadingStrategy();
-        var scheduleInput = nursePatientBasicReadingStrategy.Read(workbookPath);
-        var (nurses, patients) = (scheduleInput.Nurses, scheduleInput.Patients);
+        var scheduleInput = LoaderRegistry.GetStrategy("basic-read").Read(workbookPath);
         cancellationToken.ThrowIfCancellationRequested();
 
         progress?.Report(new(
             ScheduleCalculationStage.BuildingModel,
             "Preparing solver model…"));
 
-        var satRunner = new SatRunner();
+        var satRunner = new SatRunner(SolverRegistry);
 
         progress?.Report(new(
             ScheduleCalculationStage.Solving,
