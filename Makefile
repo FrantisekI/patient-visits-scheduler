@@ -2,7 +2,7 @@
 
 FRONTEND_PROJECT := src/AvaloniaFrontend/AvaloniaFrontend.csproj
 PUBLISH_DIR := artifacts
-PUBLISH_OPTIONS := --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false
+PUBLISH_OPTIONS := --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false
 
 all: build
 
@@ -33,7 +33,9 @@ run:
 build:
 	dotnet build src/src.sln
 
-# Create self-contained release executables. They include the .NET runtime.
+# Create self-contained release directories. They include the .NET runtime and
+# native dependencies such as the OR-Tools libraries; distribute each directory
+# as a whole (or archive it) rather than copying only the executable.
 publish: publish-windows publish-linux
 
 publish-windows:

@@ -23,6 +23,7 @@
         </PackageReference>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
         <PackageReference Include="Google.OrTools" Version="9.15.6755" />
+        <PackageReference Include="ThinkGeo.Dependency.MicrosoftVisualCRunTime140" Version="14.5.4" />
     </ItemGroup>
 
     <ItemGroup>
