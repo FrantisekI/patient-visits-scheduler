@@ -42,72 +42,33 @@ public class ExcelManager
     }
 
     /// <summary>
-    /// Exports the schedule solution to a new or updated worksheet in the workbook using the specified strategy.
-    /// </summary>
-    /// <param name="schedule">The schedule result to export.</param>
-    /// <param name="strategyKey">Key of the export strategy to use.</param>
-    /// <param name="options">Optional export settings.</param>
-    /// <exception cref="FileNotFoundException">Thrown when FilePath does not exist.</exception>
-    /// <exception cref="IOException">Thrown when writing to the file fails (e.g. file is locked or access is denied).</exception>
-    public void ExportSchedule(
-        ScheduleResult schedule,
-        string strategyKey = "basic-dump",
-        ExportOptions? options = null)
-    {
-        options ??= new ExportOptions(
-            WeekStartDate: GetCurrentWeekMonday()
-        );
-
-        var strategy = ExportRegistry.GetStrategy(strategyKey);
-
-        if (!File.Exists(FilePath))
-        {
-            throw new FileNotFoundException($"Trying to write to '{FilePath}', file does not exist.", FilePath);
-        }
-
-        using var workbook = new XLWorkbook(FilePath);
-        IXLWorksheet worksheet;
-        if (workbook.TryGetWorksheet(options.SheetName, out var existingSheet))
-        {
-            // Clear all contents, formatting, conditional formats, and data validations
-            // while keeping the sheet ID and position intact
-            existingSheet.Clear(XLClearOptions.All);
-            worksheet = existingSheet;
-        }
-        else
-        {
-            worksheet = workbook.Worksheets.Add(options.SheetName);
-        }
-
-        strategy.Export(worksheet, schedule, options);
-
-        workbook.Save();
-    }
-
-    /// <summary>
     /// Exports the schedule to a newly created worksheet, preserving all existing worksheets.
     /// </summary>
     /// <param name="schedule">The schedule result to export.</param>
     /// <param name="strategyKey">Key of the export strategy to use.</param>
     /// <param name="options">Optional export settings. A unique worksheet name is derived from its sheet name.</param>
-    public void ExportScheduleToNewWorksheet(
+    public void ExportSchedule(
         ScheduleResult schedule,
         string strategyKey = "basic-dump",
         ExportOptions? options = null)
     {
         options ??= new ExportOptions(WeekStartDate: GetCurrentWeekMonday());
 
+        var strategy = ExportRegistry.GetStrategy(strategyKey);
+        EnsureCanEdit(strategy);
+
         if (!File.Exists(FilePath))
         {
             throw new FileNotFoundException($"Trying to write to '{FilePath}', file does not exist.", FilePath);
         }
 
-        using var workbook = new XLWorkbook(FilePath);
-        var sheetName = GetAvailableWorksheetName(workbook, options.SheetName);
-        var worksheet = workbook.Worksheets.Add(sheetName);
+        string sheetName;
+        using (var workbook = new XLWorkbook(FilePath))
+        {
+            sheetName = GetAvailableWorksheetName(workbook, options.SheetName);
+        }
 
-        ExportRegistry.GetStrategy(strategyKey).Export(worksheet, schedule, options with { SheetName = sheetName });
-        workbook.Save();
+        strategy.Edit(FilePath, schedule, options with { SheetName = sheetName });
     }
 
     /// <summary>
@@ -122,11 +83,30 @@ public class ExcelManager
         ExportOptions? options = null)
     {
         options ??= new ExportOptions(WeekStartDate: GetCurrentWeekMonday());
+        var strategy = ExportRegistry.GetStrategy(strategyKey);
+        if (strategy.DefaultCreateExtension is null)
+        {
+            throw new NotSupportedException($"Strategy '{strategyKey}' cannot create a new workbook.");
+        }
 
-        using var workbook = new XLWorkbook();
-        var worksheet = workbook.Worksheets.Add(options.SheetName);
-        ExportRegistry.GetStrategy(strategyKey).Export(worksheet, schedule, options);
-        workbook.SaveAs(FilePath);
+        strategy.CreateNew(FilePath, schedule, options);
+    }
+
+    public bool CanEdit(string strategyKey = "basic-dump")
+    {
+        var strategy = ExportRegistry.GetStrategy(strategyKey);
+        return strategy.SupportedEditExtensions.Contains(
+            Path.GetExtension(FilePath),
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void EnsureCanEdit(IScheduleExportStrategy strategy)
+    {
+        if (!strategy.SupportedEditExtensions.Contains(Path.GetExtension(FilePath), StringComparer.OrdinalIgnoreCase))
+        {
+            throw new NotSupportedException(
+                $"Strategy '{strategy.Key}' cannot edit '{FilePath}'. Supported extensions: {string.Join(", ", strategy.SupportedEditExtensions)}.");
+        }
     }
 
     private static string GetAvailableWorksheetName(XLWorkbook workbook, string preferredName)

@@ -89,6 +89,7 @@
             <Button Width="270"
                     Height="126"
                     Click="DownloadScheduleButton_OnClick"
+                    IsEnabled="{Binding CanDownloadSchedule}"
                     Background="#2F765D"
                     Foreground="White"
                     BorderThickness="0"
@@ -111,6 +112,9 @@
             <Button Width="270"
                     Height="126"
                     Click="SaveToExistingWorkbookButton_OnClick"
+                    IsEnabled="{Binding CanEditSourceWorkbook}"
+                    ToolTip.Tip="{Binding EditSourceWorkbookToolTip}"
+                    ToolTip.ShowOnDisabled="True"
                     BorderThickness="0"
                     CornerRadius="8">
                 <StackPanel Orientation="Horizontal"

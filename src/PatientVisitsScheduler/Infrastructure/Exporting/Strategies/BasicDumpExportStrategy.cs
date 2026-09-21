@@ -9,7 +9,7 @@ public class BasicDumpExportStrategy : IScheduleExportStrategy
     public string Key => "basic-dump";
     public string DisplayName => "Basic Dump (Nurse, Day, Date, Time, Patient)";
 
-    public void Export(IXLWorksheet worksheet, ScheduleResult schedule, ExportOptions options)
+    private static void WriteWorksheet(IXLWorksheet worksheet, ScheduleResult schedule, ExportOptions options)
     {
         // 1. Header Metadata: Week Start Date
         worksheet.Cell("A1").Value = "Week Start Date (Monday):";
@@ -60,4 +60,42 @@ public class BasicDumpExportStrategy : IScheduleExportStrategy
 
         worksheet.Columns().AdjustToContents();
     }
+
+    public void Edit(string path, ScheduleResult schedule, ExportOptions options)
+    {
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException($"Trying to write to '{path}', file does not exist.", path);
+        }
+
+        using var workbook = new XLWorkbook(path);
+        IXLWorksheet worksheet;
+        if (workbook.TryGetWorksheet(options.SheetName, out var existingSheet))
+        {
+            // Clear all contents, formatting, conditional formats, and data validations
+            // while keeping the sheet ID and position intact
+            existingSheet.Clear(XLClearOptions.All);
+            worksheet = existingSheet;
+        }
+        else
+        {
+            worksheet = workbook.Worksheets.Add(options.SheetName);
+        }
+        
+        WriteWorksheet(worksheet, schedule, options);
+
+        workbook.Save();
+    }
+
+    public void CreateNew(string path, ScheduleResult schedule, ExportOptions options)
+    {
+        using var workbook = new XLWorkbook();
+        var worksheet = workbook.Worksheets.Add(options.SheetName);
+
+        WriteWorksheet(worksheet, schedule, options);
+        workbook.SaveAs(path);
+    }
+
+    public string[] SupportedEditExtensions => [".xlsx"];
+    public string? DefaultCreateExtension => ".xlsx";
 }

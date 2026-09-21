@@ -72,6 +72,9 @@
   <data name="SaveToExistingWorkbook" xml:space="preserve">
     <value>Zapsat do existujícího&#xA;souboru</value>
   </data>
+  <data name="UnsupportedWorkbookForEditing" xml:space="preserve">
+    <value>Tento typ souboru nelze upravit vybranou strategií exportu.</value>
+  </data>
   <data name="ReturnToFileSelection" xml:space="preserve">
     <value>Vybrat jiný soubor</value>
   </data>

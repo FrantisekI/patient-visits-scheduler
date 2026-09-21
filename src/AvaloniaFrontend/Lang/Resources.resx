@@ -72,6 +72,9 @@
   <data name="SaveToExistingWorkbook" xml:space="preserve">
     <value>Save to existing&#xA;workbook</value>
   </data>
+  <data name="UnsupportedWorkbookForEditing" xml:space="preserve">
+    <value>This file type cannot be edited by the selected export strategy.</value>
+  </data>
   <data name="ReturnToFileSelection" xml:space="preserve">
     <value>Choose another file</value>
   </data>

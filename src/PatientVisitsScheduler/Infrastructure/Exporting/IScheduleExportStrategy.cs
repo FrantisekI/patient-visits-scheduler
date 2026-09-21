@@ -10,8 +10,21 @@ namespace PatientVisitsScheduler.Infrastructure.Exporting;
 /// </summary>
 public interface IScheduleExportStrategy: IStrategyType
 {
+    void Edit(string path,  ScheduleResult schedule, ExportOptions options);
+    void CreateNew(string path, ScheduleResult schedule, ExportOptions options);
+    
     /// <summary>
-    /// Renders the visits onto the provided worksheet.
+    /// Include dots
+    /// 
+    /// All the extensions that we can edit or export to.
+    /// If it is not possible to edit a file, than keep this empty and only add the extension to DefaultCreateExtension
     /// </summary>
-    void Export(IXLWorksheet worksheet, ScheduleResult schedule, ExportOptions options);
+    string[] SupportedEditExtensions { get; }
+    /// <summary>
+    /// Include dots
+    /// 
+    /// When clicked on download new file, this is the default extension which we will use.
+    /// If it is forbidden to create the file (only editing possible) make this null
+    /// </summary>
+    string? DefaultCreateExtension { get; }
 }

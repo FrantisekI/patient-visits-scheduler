@@ -26,6 +26,8 @@ public partial class ResultsView : UserControl
     private async void DownloadScheduleButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is not ResultsViewModel viewModel ||
+            !viewModel.CanDownloadSchedule ||
+            viewModel.DownloadExtension is not { } extension ||
             TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider)
         {
             return;
@@ -34,12 +36,12 @@ public partial class ResultsView : UserControl
         var file = await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = viewModel.L["DownloadSchedule"],
-            SuggestedFileName = "schedule.xlsx",
+            SuggestedFileName = $"schedule{extension}",
             FileTypeChoices =
             [
                 new FilePickerFileType(viewModel.L["ExcelWorkbooks"])
                 {
-                    Patterns = ["*.xlsx"]
+                    Patterns = [$"*{extension}"]
                 }
             ]
         });
@@ -55,13 +57,13 @@ public partial class ResultsView : UserControl
 
     private async void SaveToExistingWorkbookButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (DataContext is not ResultsViewModel viewModel)
+        if (DataContext is not ResultsViewModel viewModel || !viewModel.CanEditSourceWorkbook)
         {
             return;
         }
 
         await ExportAsync(
-            () => new ExcelManager(viewModel.SourceWorkbookPath).ExportScheduleToNewWorksheet(viewModel.Result));
+            () => new ExcelManager(viewModel.SourceWorkbookPath).ExportSchedule(viewModel.Result));
     }
 
     private async Task ExportAsync(Action export)

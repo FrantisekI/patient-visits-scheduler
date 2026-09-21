@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using AvaloniaFrontend.Localization;
 using PatientVisitsScheduler.Data;
+using PatientVisitsScheduler.Infrastructure.Exporting;
 
 namespace AvaloniaFrontend.ViewModels.Pages;
 
@@ -18,6 +20,15 @@ public class ResultsViewModel : ViewModelBase
     public int VisitCount => Result.Visits.Count;
     public IReadOnlyList<ScheduleIssue> Issues => Result.Issues;
     public bool HasIssues => Issues.Count > 0;
+    public bool CanEditSourceWorkbook => ExportStrategy.SupportedEditExtensions.Contains(
+        Path.GetExtension(SourceWorkbookPath), StringComparer.OrdinalIgnoreCase);
+    public bool CanDownloadSchedule => ExportStrategy.DefaultCreateExtension is not null;
+    public string? DownloadExtension => ExportStrategy.DefaultCreateExtension;
+    public string? EditSourceWorkbookToolTip => CanEditSourceWorkbook
+        ? null
+        : L["UnsupportedWorkbookForEditing"];
+
+    private IScheduleExportStrategy ExportStrategy { get; }
 
     public ResultsViewModel(
         LocalizationService localizer,
@@ -29,5 +40,6 @@ public class ResultsViewModel : ViewModelBase
         L = localizer;
         Result = result;
         SourceWorkbookPath = sourceWorkbookPath;
+        ExportStrategy = new ExportStrategyRegistry().GetStrategy("basic-dump");
     }
 }
