@@ -6,6 +6,6 @@ public interface IScheduleInputLoaderStrategy: IStrategyType
 {
     public string[] SupportedExtensions { get; }
     
-    public ScheduleInput Read(string filePath);
+    public ScheduleInput Read(string filePath, ReaderOptions? readerOptions = null);
 
 }

@@ -17,12 +17,18 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
     /// 
     /// </summary>
     /// <param name="filePath">Path to the Excel file.</param>
+    /// <param name="options"></param>
     /// <returns>A tuple containing lists of nurse requirements and patient requirements.</returns>
     /// <exception cref="FileNotFoundException">Thrown when the Excel file at filePath does not exist.</exception>
     /// <exception cref="InvalidDataException">Thrown when the workbook structure or cell content cannot be parsed.</exception>
-    public ScheduleInput Read(string filePath)
+    public ScheduleInput Read(string filePath, ReaderOptions? options = null)
     {
-        string? sheetName = null;
+        if (options == null)
+        {
+            options = new ReaderOptions();
+        }
+
+        string? sheetName = options.SheetName;
         if (!File.Exists(filePath))
         {
             throw new FileNotFoundException($"Excel file not found: '{filePath}'", filePath);
