@@ -2,6 +2,7 @@ using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.Sat;
 using System.Threading;
+using PatientVisitsScheduler.Infrastructure.FileReading.Strategies;
 
 namespace PatientVisitsScheduler.UiInterface;
 public enum ScheduleCalculationStage
@@ -30,7 +31,9 @@ public class ScheduleCalculationService
             ScheduleCalculationStage.ReadingWorkbook,
             "Reading workbook…"));
 
-        var (nurses, patients) = ExcelReader.ReadFile(workbookPath);
+        var nursePatientBasicReadingStrategy = new NursePatientBasicReadingStrategy();
+        var scheduleInput = nursePatientBasicReadingStrategy.Read(workbookPath);
+        var (nurses, patients) = (scheduleInput.Nurses, scheduleInput.Patients);
         cancellationToken.ThrowIfCancellationRequested();
 
         progress?.Report(new(

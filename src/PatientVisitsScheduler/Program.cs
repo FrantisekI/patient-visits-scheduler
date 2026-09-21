@@ -17,7 +17,9 @@ class Program
             excelPath = "/home/zapotocf/Downloads/nurses_table.xlsx";
         }
         
-        var (nurseRequirementsList, patientRequirementsList) = ExcelReader.ReadFile(excelPath);
+        var manager = new ExcelManager(excelPath);
+        var constraints = manager.ReadInput();
+        var (nurseRequirementsList, patientRequirementsList) = (constraints.Nurses, constraints.Patients);
         
         
         var satRunner = new SatRunner(nurseRequirementsList, patientRequirementsList);
@@ -25,7 +27,7 @@ class Program
         var scheduleResult = satRunner.Run();
         Console.WriteLine(scheduleResult);
 
-        var manager = new ExcelManager(excelPath);
         manager.ExportSchedule(scheduleResult);
+        Console.WriteLine("Press any key to exit.");
     }
 }

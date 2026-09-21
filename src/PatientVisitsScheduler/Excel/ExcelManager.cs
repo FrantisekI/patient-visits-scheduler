@@ -3,6 +3,7 @@ using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Excel.Strategies;
 using PatientVisitsScheduler.Infrastructure;
 using PatientVisitsScheduler.Infrastructure.Exporting;
+using PatientVisitsScheduler.Infrastructure.FileReading;
 
 namespace PatientVisitsScheduler.Excel;
 
@@ -12,25 +13,32 @@ namespace PatientVisitsScheduler.Excel;
 public class ExcelManager
 {
     public string FilePath { get; }
-    public ExportStrategyRegistry Registry { get; }
+    public ExportStrategyRegistry ExportRegistry { get; }
+    public LoaderStrategyRegistry LoaderRegistry { get; }
 
-    public ExcelManager(string filePath, ExportStrategyRegistry? registry = null)
+    public ExcelManager(string filePath, ExportStrategyRegistry? registry = null,  LoaderStrategyRegistry? registryRegistry = null)
     {
         FilePath = filePath;
-        Registry = registry ?? new ExportStrategyRegistry();
+        ExportRegistry = registry ?? new ExportStrategyRegistry();
+        LoaderRegistry = registryRegistry ?? new LoaderStrategyRegistry();
     }
 
     /// <summary>
     /// Reads nurse and patient requirements from the Excel workbook.
     /// </summary>
     /// <param name="sheetName">Optional name of the worksheet to read.</param>
+    /// <param name="strategyKey">Name of strategy used to read from file.</param>
     /// <returns>A tuple containing lists of nurse requirements and patient requirements.</returns>
     /// <exception cref="FileNotFoundException">Thrown when FilePath does not exist.</exception>
     /// <exception cref="InvalidDataException">Thrown when Excel data structure or content cannot be parsed.</exception>
     /// <exception cref="IOException">Thrown on I/O failure while reading the file.</exception>
-    public (List<NurseRequirements> Nurses, List<PatientRequirements> Patients) ReadInput(string? sheetName = null)
+    public (List<NurseRequirements> Nurses, List<PatientRequirements> Patients) ReadInput(string? sheetName = null, string strategyKey =  "basic-read")
     {
-        return ExcelReader.ReadFile(FilePath, sheetName);
+        IScheduleInputLoaderStrategy readingStrategy = LoaderRegistry.GetStrategy(strategyKey);
+        var requirements = readingStrategy.Read(FilePath);
+        
+        
+        return (requirements.Nurses, requirements.Patients);
     }
 
     /// <summary>
@@ -50,7 +58,7 @@ public class ExcelManager
             WeekStartDate: GetCurrentWeekMonday()
         );
 
-        var strategy = Registry.GetStrategy(strategyKey);
+        var strategy = ExportRegistry.GetStrategy(strategyKey);
 
         if (!File.Exists(FilePath))
         {
@@ -98,7 +106,7 @@ public class ExcelManager
         var sheetName = GetAvailableWorksheetName(workbook, options.SheetName);
         var worksheet = workbook.Worksheets.Add(sheetName);
 
-        Registry.GetStrategy(strategyKey).Export(worksheet, schedule, options with { SheetName = sheetName });
+        ExportRegistry.GetStrategy(strategyKey).Export(worksheet, schedule, options with { SheetName = sheetName });
         workbook.Save();
     }
 
