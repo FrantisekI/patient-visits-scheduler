@@ -18,10 +18,12 @@ public class SatRunner
     /// <summary>
     /// Calculates a schedule and stops the CP-SAT search if cancellation is requested.
     /// </summary>
+    /// <param name="input">Constraints the solver should satisfy.</param>
     /// <param name="cancellationToken">A token that can stop an in-progress search.</param>
-    public ScheduleResult Run(ScheduleInput input, CancellationToken cancellationToken = default)
+    /// <param name="strategyKey">Unique identifier of strategy.</param>
+    public ScheduleResult Run(ScheduleInput input, CancellationToken cancellationToken = default, string strategyKey = "basic-nurse-patient-solver")
     {
-        var solverConstraintsStrategy = SolverRegistry.GetStrategy("basic-nurse-patient-solver");
+        var solverConstraintsStrategy = SolverRegistry.GetStrategy(strategyKey);
         return solverConstraintsStrategy.Solve(input, cancellationToken);
     }
 }
