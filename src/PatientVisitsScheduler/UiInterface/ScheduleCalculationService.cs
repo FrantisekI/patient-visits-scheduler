@@ -40,13 +40,13 @@ public class ScheduleCalculationService
             ScheduleCalculationStage.BuildingModel,
             "Preparing solver model…"));
 
-        var satRunner = new SatRunner(nurses, patients);
+        var satRunner = new SatRunner();
 
         progress?.Report(new(
             ScheduleCalculationStage.Solving,
             "Solving schedule…"));
 
-        return satRunner.Run(cancellationToken);
+        return satRunner.Run(scheduleInput, cancellationToken);
     }
 
 }

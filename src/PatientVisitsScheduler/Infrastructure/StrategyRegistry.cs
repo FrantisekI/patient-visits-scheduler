@@ -3,6 +3,7 @@ namespace PatientVisitsScheduler.Infrastructure;
 public interface IStrategyType
 {
     public string Key { get; }
+    string DisplayName { get; }
 }
 
 public class StrategyRegistry<T> where T : IStrategyType
