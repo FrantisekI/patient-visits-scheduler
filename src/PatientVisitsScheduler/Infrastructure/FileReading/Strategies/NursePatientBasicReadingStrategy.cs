@@ -11,9 +11,9 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
     /// 
     /// Table structure:
     /// 
-    /// | A | B | C | D | E | F | G | H | I | J | K |
-    /// | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    /// | Name | WeeklyMinutes | Mon | Tue | Wed | Thu | Fri | | Name | TotalMinutes | MinVisits |
+    /// | A | B | C | D | E | F | G | H | I | J | K | L | M |
+    /// | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    /// | Id | Name | WeeklyMinutes | Mon | Tue | Wed | Thu | Fri | | Id | Name | TotalMinutes | MinVisits |
     /// 
     /// </summary>
     /// <param name="filePath">Path to the Excel file.</param>
@@ -70,41 +70,71 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
                 worksheet = workbook.Worksheets.Last();
             }
             
-            // Read Nurses table (e.g. columns A-G: Name, minutes, Mon-Fri).
+            // Read Nurses table (columns A-H: id, name, minutes, Mon-Fri).
             int nurseRow = 2; // skip header
-            const int weekDaysColStart = 3;
+            const int nurseIdCol = 1;
+            const int nurseNameCol = 2;
+            const int nurseWeeklyMinutesCol = 3;
+            const int weekDaysColStart = 4;
+            var nurseIds = new HashSet<int>();
             while (!worksheet.Cell(nurseRow, 1).IsEmpty())
             {
-                string name = worksheet.Cell(nurseRow, 1).GetString();
-                int weeklyMinutes = worksheet.Cell(nurseRow, 2).GetValue<int>();
+                int id = ReadNonNegativeId(worksheet.Cell(nurseRow, nurseIdCol), "Nurse ID");
+                EnsureUniqueId(nurseIds, id, worksheet.Cell(nurseRow, nurseIdCol), "nurse");
+                string name = ReadRequiredText(worksheet.Cell(nurseRow, nurseNameCol), "Nurse name");
+                int weeklyMinutes = ReadPositiveInt(worksheet.Cell(nurseRow, nurseWeeklyMinutesCol), "Weekly minutes");
                 Time weeklyTime = Time.FromMinutes(weeklyMinutes);
 
                 bool[] availableDays = new bool[AppData.WorkDaysPerWeek];
                 for (int d = 0; d < AppData.WorkDaysPerWeek; d++)
                 {
                     // Columns C..G correspond to Monday-Friday.
-                    var cellValue = worksheet.Cell(nurseRow, weekDaysColStart + d).GetString().Trim();
-                    availableDays[d] = IsCellTruthy(cellValue);
+                    var dayCell = worksheet.Cell(nurseRow, weekDaysColStart + d);
+                    availableDays[d] = ReadDayAvailability(dayCell);
                 }
 
-                nurses.Add(new NurseRequirements(name, weeklyTime, availableDays));
+                nurses.Add(new NurseRequirements(name, weeklyTime, availableDays, id));
                 nurseRow++;
             }
 
-            // Read Patients table (e.g. columns I-K: Name, TotalMinutes, MinVisits).
+            EnsureNoPartialRows(worksheet, nurseRow, nurseIdCol, weekDaysColStart + AppData.WorkDaysPerWeek - 1, "nurse");
+
+            // Read Patients table (columns J-M: id, name, total minutes, minimum visits).
             int patientRow = 2; // skip header
-            const int patientColStart = weekDaysColStart + AppData.WorkDaysPerWeek + 1;
-            while (!worksheet.Cell(patientRow, patientColStart).IsEmpty())
+            const int patientIdCol = weekDaysColStart + AppData.WorkDaysPerWeek + 1;
+            const int patientNameCol = patientIdCol + 1;
+            const int patientTotalMinutesCol = patientIdCol + 2;
+            const int patientMinVisitsCol = patientIdCol + 3;
+            var patientIds = new HashSet<int>();
+            while (!worksheet.Cell(patientRow, patientIdCol).IsEmpty())
             {
-                string name = worksheet.Cell(patientRow, patientColStart).GetString();
-                int requiredMinutes =  worksheet.Cell(patientRow, patientColStart + 1).GetValue<int>();
+                int id = ReadNonNegativeId(worksheet.Cell(patientRow, patientIdCol), "Patient ID");
+                EnsureUniqueId(patientIds, id, worksheet.Cell(patientRow, patientIdCol), "patient");
+                string name = ReadRequiredText(worksheet.Cell(patientRow, patientNameCol), "Patient name");
+                int requiredMinutes = ReadPositiveInt(worksheet.Cell(patientRow, patientTotalMinutesCol), "Total minutes");
                 Time patientTime = Time.FromMinutes(requiredMinutes);
-                
-                int minVisits = worksheet.Cell(patientRow, patientColStart + 2).GetValue<int>();
-                
-                patients.Add(new PatientRequirements(name,  patientTime, minVisits));
+                int minVisits = ReadPositiveInt(worksheet.Cell(patientRow, patientMinVisitsCol), "Minimum visits");
+
+                if (patientTime / minVisits <= Time.FromMinutes(0))
+                {
+                    throw InvalidCell(worksheet.Cell(patientRow, patientTotalMinutesCol),
+                        $"Total minutes must allow a positive duration for every minimum visit. \nVisit time: {patientTime.TotalMinutes}m,\nMinVisits: {minVisits}.\nWhen rounding to slots of size {Time.FromSlot(1).TotalMinutes}m, \neach visit will take {patientTime / minVisits}m. That is {patientTime / minVisits}m per visit.");
+                }
+
+                patients.Add(new PatientRequirements(name, patientTime, minVisits, id));
 
                 patientRow++;
+            }
+            EnsureNoPartialRows(worksheet, patientRow, patientIdCol, patientMinVisitsCol, "patient");
+
+            if (nurses.Count == 0)
+            {
+                throw new InvalidDataException($"Worksheet '{worksheet.Name}' must contain at least one nurse row.");
+            }
+
+            if (patients.Count == 0)
+            {
+                throw new InvalidDataException($"Worksheet '{worksheet.Name}' must contain at least one patient row.");
             }
             var scheduleInput = new ScheduleInput {
                 Nurses = nurses,
@@ -119,14 +149,85 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
         }
     }
 
-    private static bool IsCellTruthy(string value)
+    private static int ReadNonNegativeId(IXLCell cell, string fieldName)
     {
-        return value.Equals("1", StringComparison.OrdinalIgnoreCase) ||
-               value.Equals("true", StringComparison.OrdinalIgnoreCase) ||
-               value.Equals("x", StringComparison.OrdinalIgnoreCase) ||
-               value.Equals("yes", StringComparison.OrdinalIgnoreCase) ||
-               value.Equals("ano", StringComparison.OrdinalIgnoreCase);
+        if (!cell.TryGetValue<int>(out int value) || value < 0)
+        {
+            throw InvalidCell(cell, $"{fieldName} must be a non-negative whole number.");
+        }
+
+        return value;
     }
+
+    private static int ReadPositiveInt(IXLCell cell, string fieldName)
+    {
+        if (!cell.TryGetValue<int>(out int value) || value <= 0)
+        {
+            throw InvalidCell(cell, $"{fieldName} must be a positive whole number.");
+        }
+
+        return value;
+    }
+
+    private static string ReadRequiredText(IXLCell cell, string fieldName)
+    {
+        string value = cell.GetString().Trim();
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw InvalidCell(cell, $"{fieldName} is required.");
+        }
+
+        return value;
+    }
+
+    private static bool ReadDayAvailability(IXLCell cell)
+    {
+        string value = cell.GetString().Trim();
+        if (string.IsNullOrEmpty(value) ||
+            value.Equals("0", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("false", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("no", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("ne", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (value.Equals("1", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("true", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("x", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("yes", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("ano", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        throw InvalidCell(cell, "Availability must be blank, 0/1, true/false, yes/no, or ano/ne.");
+    }
+
+    private static void EnsureUniqueId(HashSet<int> ids, int id, IXLCell cell, string entityName)
+    {
+        if (!ids.Add(id))
+        {
+            throw InvalidCell(cell, $"Duplicate {entityName} ID '{id}'.");
+        }
+    }
+
+    private static void EnsureNoPartialRows(IXLWorksheet worksheet, int firstRow, int firstColumn, int lastColumn, string entityName)
+    {
+        int lastUsedRow = worksheet.LastRowUsed()?.RowNumber() ?? firstRow - 1;
+        for (int row = firstRow; row <= lastUsedRow; row++)
+        {
+            if (Enumerable.Range(firstColumn, lastColumn - firstColumn + 1)
+                .Any(column => !worksheet.Cell(row, column).IsEmpty()))
+            {
+                throw InvalidCell(worksheet.Cell(row, firstColumn),
+                    $"{entityName} ID is required when the row contains data.");
+            }
+        }
+    }
+
+    private static InvalidDataException InvalidCell(IXLCell cell, string message) =>
+        new($"Invalid value in worksheet '{cell.Worksheet.Name}', cell {cell.Address}: {message}");
 
     public string[] SupportedExtensions => [".xlsx"];
     public string Key => "basic-read";
