@@ -23,7 +23,7 @@ public class BasicDumpExportStrategy : IScheduleExportStrategy
         // 2. Table Column Headers
         int headerRow = 3;
         worksheet.Cell(headerRow, 1).Value = "Nurse Name";
-        worksheet.Cell(headerRow, 2).Value = "Day Index (0-6)";
+        worksheet.Cell(headerRow, 2).Value = $"Workday Index (0-{AppData.WorkDaysPerWeek - 1})";
         worksheet.Cell(headerRow, 3).Value = "Date";
         worksheet.Cell(headerRow, 4).Value = "Start Time";
         worksheet.Cell(headerRow, 5).Value = "End Time";

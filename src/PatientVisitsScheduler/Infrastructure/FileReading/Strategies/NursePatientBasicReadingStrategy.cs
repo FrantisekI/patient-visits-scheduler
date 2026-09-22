@@ -11,9 +11,9 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
     /// 
     /// Table structure:
     /// 
-    /// | A | B | C | D | E | F | G | H | I | J | K | L | M |
-    /// | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    /// | Name | WeeklyHours | Mon | Tue | Wed | Thu | Fri | Sat | Sun | | Name | TotalMinutes | MinVisits |
+    /// | A | B | C | D | E | F | G | H | I | J | K |
+    /// | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    /// | Name | WeeklyMinutes | Mon | Tue | Wed | Thu | Fri | | Name | TotalMinutes | MinVisits |
     /// 
     /// </summary>
     /// <param name="filePath">Path to the Excel file.</param>
@@ -70,7 +70,7 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
                 worksheet = workbook.Worksheets.Last();
             }
             
-            // Read Nurses table (e.g. Columns A - I: Name, Hours, Mon..Sun)
+            // Read Nurses table (e.g. columns A-G: Name, minutes, Mon-Fri).
             int nurseRow = 2; // skip header
             const int weekDaysColStart = 3;
             while (!worksheet.Cell(nurseRow, 1).IsEmpty())
@@ -79,10 +79,10 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
                 int weeklyMinutes = worksheet.Cell(nurseRow, 2).GetValue<int>();
                 Time weeklyTime = Time.FromMinutes(weeklyMinutes);
 
-                bool[] availableDays = new bool[AppData.DaysPerWeek];
-                for (int d = 0; d < AppData.DaysPerWeek; d++)
+                bool[] availableDays = new bool[AppData.WorkDaysPerWeek];
+                for (int d = 0; d < AppData.WorkDaysPerWeek; d++)
                 {
-                    // Columns C..I correspond to Mon..Sun
+                    // Columns C..G correspond to Monday-Friday.
                     var cellValue = worksheet.Cell(nurseRow, weekDaysColStart + d).GetString().Trim();
                     availableDays[d] = IsCellTruthy(cellValue);
                 }
@@ -91,9 +91,9 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
                 nurseRow++;
             }
 
-            // Read Patients table (e.g. Columns K - M: Name, TotalHours, MinVisits)
+            // Read Patients table (e.g. columns I-K: Name, TotalMinutes, MinVisits).
             int patientRow = 2; // skip header
-            const int patientColStart = weekDaysColStart + AppData.DaysPerWeek + 1;
+            const int patientColStart = weekDaysColStart + AppData.WorkDaysPerWeek + 1;
             while (!worksheet.Cell(patientRow, patientColStart).IsEmpty())
             {
                 string name = worksheet.Cell(patientRow, patientColStart).GetString();

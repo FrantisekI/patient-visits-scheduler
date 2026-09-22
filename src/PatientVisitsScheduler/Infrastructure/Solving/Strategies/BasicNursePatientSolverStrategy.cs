@@ -206,6 +206,8 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         }
 
         
+
+        // Ensure no nurse exceeds their weekly work time limit       
         foreach (var nurse in input.Nurses)
         {
             List<LinearExpr> activeDurationsWeek = [];

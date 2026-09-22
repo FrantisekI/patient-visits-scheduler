@@ -21,6 +21,7 @@ public sealed class SqliteManagerTests : IDisposable
         var nurse = Assert.Single(nurses);
         Assert.Equal("Ada", nurse.NurseName);
         Assert.Equal(240, nurse.WorkTimePerWeek.TotalMinutes);
+        Assert.Equal(AppData.WorkDaysPerWeek, nurse.AvailableDays.Length);
         Assert.True(nurse.AvailableDays[0]);
         Assert.True(nurse.AvailableDays[2]);
         Assert.Equal("Ben", Assert.Single(patients).PatientName);

@@ -30,7 +30,7 @@ public readonly record struct NurseRequirements
     public NurseId Id { get; }
     public string NurseName { get; }
     public Time WorkTimePerWeek { get; }
-    public bool[] AvailableDays { get; } // 7 days: [0]=Mon, [1]=Tue, ..., [6]=Sun
+    public bool[] AvailableDays { get; } // Workdays: [0]=Mon, [1]=Tue, ..., [4]=Fri
 
     public NurseRequirements(string nurseName, Time workTimePerWeek)
         : this(nurseName, workTimePerWeek, CreateDefaultAvailableDays())
@@ -60,7 +60,7 @@ public readonly record struct NurseRequirements
 
     private static bool[] CreateDefaultAvailableDays()
     {
-        var days = new bool[AppData.DaysPerWeek];
+        var days = new bool[AppData.WorkDaysPerWeek];
         for (int i = 0; i < AppData.WorkDaysPerWeek; i++)
         {
             days[i] = true;

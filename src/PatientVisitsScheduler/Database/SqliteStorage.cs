@@ -33,7 +33,7 @@ internal sealed class SqliteStorage : IScheduleStore
         connection.Open();
 
         // 1. nurses: Stores nurse identity and weekly available time
-        // 2. nurse_availabilities: 1-to-many table mapping nurse_id to available day_of_week (0=Mon..6=Sun)
+        // 2. nurse_availabilities: 1-to-many table mapping nurse_id to an available workday (0=Mon..4=Fri)
         // 3. patients: Stores patient requirements
         using var command = connection.CreateCommand();
         command.CommandText = @"
@@ -48,7 +48,7 @@ internal sealed class SqliteStorage : IScheduleStore
             CREATE TABLE IF NOT EXISTS nurse_availabilities (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nurse_id INTEGER NOT NULL,
-                day_of_week INTEGER NOT NULL, -- 0 = Mon, 1 = Tue, ..., 6 = Sun
+                day_of_week INTEGER NOT NULL, -- 0 = Mon, 1 = Tue, ..., 4 = Fri
                 FOREIGN KEY (nurse_id) REFERENCES nurses(id) ON DELETE CASCADE,
                 UNIQUE(nurse_id, day_of_week)
             );
@@ -113,7 +113,7 @@ internal sealed class SqliteStorage : IScheduleStore
             // ExecuteScalar retrieves the id from `last_insert_rowid()`
             long nurseId = (long)insertNurseCmd.ExecuteScalar()!;
 
-            for (int day = 0; day < nurse.AvailableDays.Length; day++)
+            for (int day = 0; day < Math.Min(nurse.AvailableDays.Length, AppData.WorkDaysPerWeek); day++)
             {
                 if (nurse.AvailableDays[day])
                 {
@@ -174,14 +174,14 @@ internal sealed class SqliteStorage : IScheduleStore
 
             if (!nursesMap.TryGetValue(id, out var nurseData))
             {
-                nurseData = (name, minutes, new bool[7]);
+                nurseData = (name, minutes, new bool[AppData.WorkDaysPerWeek]);
                 nursesMap[id] = nurseData;
             }
 
             if (!reader.IsDBNull(3))
             {
                 int day = reader.GetInt32(3);
-                if (day >= 0 && day < 7)
+                if (day >= 0 && day < AppData.WorkDaysPerWeek)
                 {
                     nurseData.AvailableDays[day] = true;
                 }
