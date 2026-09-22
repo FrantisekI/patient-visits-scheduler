@@ -16,7 +16,6 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
     {
         
-        
         cancellationToken.ThrowIfCancellationRequested();
 
         CpModel model = new CpModel();
@@ -74,9 +73,23 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         return new ScheduleResult(true, visits, []);
     }
 
+    /// <summary>
+    /// Bridges the application's <see cref="CancellationToken"/> to the OR-Tools search.
+    /// OR-Tools invokes <see cref="OnSolutionCallback"/> whenever it finds a solution;
+    /// if cancellation was requested, the callback tells the solver to stop searching.
+    /// </summary>
+    /// <remarks>
+    /// The callback does not cancel the token or interrupt managed code directly. It only
+    /// requests that the currently running CP-SAT search finish as soon as OR-Tools can
+    /// safely stop. The token registration in <see cref="Solve"/> also handles cancellation
+    /// while the solver has not found another solution yet.
+    /// </remarks>
     private sealed class CancellableSolutionCallback(CancellationToken cancellationToken)
         : CpSolverSolutionCallback
     {
+        /// <summary>
+        /// Checks whether the caller requested cancellation after each solution is found.
+        /// </summary>
         public override void OnSolutionCallback()
         {
             if (cancellationToken.IsCancellationRequested)
@@ -86,12 +99,28 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         }
     }
 
+    /// <summary>
+    /// Creates the interval variables for each nurse-patient assignment on each day.
+    /// The intervals are optional and only exist if the corresponding boolean variable is true.
+    /// </summary>
+    /// 
+    /// <param name="model">The CP-SAT model to which the variables and constraints will be added.</param>
+    /// <param name="input">The scheduling input containing the list of nurses and patients.</param>
+    /// <returns>A dictionary mapping (day, nurseId, patientId) tuples to the corresponding boolean variables.</returns> <summary>
+/// 
+/// </summary>
+/// <param name="model"></param>
+/// <param name="isAssigned"></param>
+/// <param name="input"></param>
+/// <returns></returns>
     private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar> Intervals, 
         Dictionary<(int Day, PatientId PatientId), IntVar> Starts) 
         CreateNurseIntervalsVars(CpModel model, Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> isAssigned, ScheduleInput input)
     {
         var nurseDailyIntervals = new Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar>();
         var patientStarts = new Dictionary<(int Day, PatientId PatientId), IntVar>();
+ 
+        // Create interval variables for each nurse-patient assignment on this day
         for (int day = 0; day < AppData.WorkDaysPerWeek; day++)
         {
             foreach (var patient in input.Patients)
@@ -209,7 +238,12 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
                 {
                     var key = (day, nurse.Id, patient.Id);
                     var isNurseAssigned = model.NewBoolVar($"assign_d{day}_n{nurse.Id}_p{patient.Id}");
-                    
+
+                    if (nurse.AvailableDays[day] == false)
+                    {
+                        model.Add(isNurseAssigned == 0);
+                    }
+
                     isAssigned[key] = isNurseAssigned;
                     
                     dailyNursesForPatient.Add(isNurseAssigned);
