@@ -1,3 +1,5 @@
+using PatientVisitsScheduler.Database;
+using PatientVisitsScheduler.Database.Strategies;
 using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.Excel.Strategies;
 
@@ -8,5 +10,6 @@ public class ExportStrategyRegistry: StrategyRegistry<IScheduleExportStrategy>
     public ExportStrategyRegistry()
     {
         Register(new BasicDumpExportStrategy());
+        Register(new SqliteScheduleWriter());
     }
 }

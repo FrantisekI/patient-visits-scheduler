@@ -3,12 +3,21 @@ using PatientVisitsScheduler.Data;
 
 namespace PatientVisitsScheduler.Database;
 
-public class DatabaseManager
+/// <summary>
+/// Internal SQLite persistence implementation. Public callers use
+/// <see cref="SqliteManager"/>, its loader strategy, and its export strategy.
+/// </summary>
+internal sealed class SqliteStorage : IScheduleStore
 {
     private readonly string _connectionString;
 
-    public DatabaseManager(string databasePath = "scheduler.db")
+    /// <summary>The SQLite file managed by this instance.</summary>
+    public string FilePath { get; }
+
+    public SqliteStorage(string databasePath)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        FilePath = databasePath;
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath
@@ -18,7 +27,7 @@ public class DatabaseManager
     /// <summary>
     /// Creates the 3NF database schema if it doesn't already exist.
     /// </summary>
-    public void InitializeDatabase()
+    internal void InitializeDatabase()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -69,7 +78,7 @@ public class DatabaseManager
     /// <summary>
     /// Inserts lists of nurses and patients into SQLite using a single transaction.
     /// </summary>
-    public void SaveData(List<NurseRequirements> nurses, List<PatientRequirements> patients)
+    internal void SaveData(List<NurseRequirements> nurses, List<PatientRequirements> patients)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -142,7 +151,7 @@ public class DatabaseManager
     /// <summary>
     /// Reads nurses and their availabilities from the SQLite database.
     /// </summary>
-    public List<NurseRequirements> LoadNurses()
+    internal List<NurseRequirements> LoadNurses()
     {
         var nursesMap = new Dictionary<long, (string Name, int Minutes, bool[] AvailableDays)>();
 
@@ -188,7 +197,7 @@ public class DatabaseManager
     /// <summary>
     /// Reads patients from the SQLite database.
     /// </summary>
-    public List<PatientRequirements> LoadPatients()
+    internal List<PatientRequirements> LoadPatients()
     {
         var patients = new List<PatientRequirements>();
 
@@ -216,10 +225,16 @@ public class DatabaseManager
         return patients;
     }
 
+    public ScheduleInput ReadInput() => new()
+    {
+        Nurses = LoadNurses(),
+        Patients = LoadPatients()
+    };
+
     /// <summary>
     /// Saves the scheduled visits into the database using a transaction.
     /// </summary>
-    public void SaveSchedule(IEnumerable<ScheduledVisit> visits)
+    internal void SaveSchedule(IEnumerable<ScheduledVisit> visits)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -241,8 +256,8 @@ public class DatabaseManager
         foreach (var visit in visits)
         {
             pDay.Value = visit.Day;
-            pNurseId.Value = visit.Nurse.Id;
-            pPatientId.Value = visit.Patient.Id;
+            pNurseId.Value = visit.Nurse.Id.Value;
+            pPatientId.Value = visit.Patient.Id.Value;
             pStartMinutes.Value = visit.StartTime.TotalMinutes;
             pDurationMinutes.Value = visit.Duration.TotalMinutes;
 
@@ -252,12 +267,58 @@ public class DatabaseManager
         transaction.Commit();
     }
 
-    public void SaveSchedule(ScheduleResult schedule) => SaveSchedule(schedule.Visits);
+    internal void SaveSchedule(ScheduleResult schedule) => SaveSchedule(schedule.Visits);
+
+    /// <summary>
+    /// Replaces the currently exported schedule with <paramref name="schedule"/>.
+    /// This is the SQLite equivalent of overwriting an exported worksheet: repeated
+    /// exports do not accumulate stale visits.
+    /// </summary>
+    public void ReplaceSchedule(ScheduleResult schedule)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        EnableForeignKeys(connection);
+
+        using var transaction = connection.BeginTransaction();
+        using (var clearCommand = connection.CreateCommand())
+        {
+            clearCommand.Transaction = transaction;
+            clearCommand.CommandText = "DELETE FROM scheduled_visits;";
+            clearCommand.ExecuteNonQuery();
+        }
+
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = @"
+            INSERT INTO scheduled_visits (day, nurse_id, patient_id, start_minutes, duration_minutes)
+            VALUES ($day, $nurseId, $patientId, $startMinutes, $durationMinutes);";
+
+        var pDay = command.Parameters.Add("$day", SqliteType.Integer);
+        var pNurseId = command.Parameters.Add("$nurseId", SqliteType.Integer);
+        var pPatientId = command.Parameters.Add("$patientId", SqliteType.Integer);
+        var pStartMinutes = command.Parameters.Add("$startMinutes", SqliteType.Integer);
+        var pDurationMinutes = command.Parameters.Add("$durationMinutes", SqliteType.Integer);
+
+        foreach (var visit in schedule.Visits)
+        {
+            pDay.Value = visit.Day;
+            pNurseId.Value = visit.Nurse.Id.Value;
+            pPatientId.Value = visit.Patient.Id.Value;
+            pStartMinutes.Value = visit.StartTime.TotalMinutes;
+            pDurationMinutes.Value = visit.Duration.TotalMinutes;
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
 
     /// <summary>
     /// Loads all scheduled visits from the database.
     /// </summary>
-    public List<ScheduledVisit> LoadSchedule()
+    internal List<ScheduledVisit> LoadSchedule()
     {
         var nurses = LoadNurses().ToDictionary(n => n.Id);
         var patients = LoadPatients().ToDictionary(p => p.Id);
@@ -295,5 +356,12 @@ public class DatabaseManager
         }
 
         return visits;
+    }
+
+    private static void EnableForeignKeys(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA foreign_keys = ON;";
+        command.ExecuteNonQuery();
     }
 }

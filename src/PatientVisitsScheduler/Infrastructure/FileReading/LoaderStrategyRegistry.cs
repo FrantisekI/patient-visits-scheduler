@@ -1,3 +1,5 @@
+using PatientVisitsScheduler.Database;
+using PatientVisitsScheduler.Database.Strategies;
 using PatientVisitsScheduler.Infrastructure.FileReading.Strategies;
 
 namespace PatientVisitsScheduler.Infrastructure.FileReading;
@@ -7,5 +9,6 @@ public class LoaderStrategyRegistry: StrategyRegistry<IScheduleInputLoaderStrate
     public LoaderStrategyRegistry()
     {
         Register(new NursePatientBasicReadingStrategy());
+        Register(new SqliteScheduleInputLoaderStrategy());
     }
 }

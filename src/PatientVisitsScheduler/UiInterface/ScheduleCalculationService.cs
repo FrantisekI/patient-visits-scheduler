@@ -35,7 +35,8 @@ public class ScheduleCalculationService
     public ScheduleResult Calculate(
         string workbookPath,
         IProgress<ScheduleCalculationProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string readerStrategyKey = "basic-read")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -43,7 +44,7 @@ public class ScheduleCalculationService
             ScheduleCalculationStage.ReadingWorkbook,
             "Reading workbook…"));
 
-        var scheduleInput = LoaderRegistry.GetStrategy("basic-read").Read(workbookPath);
+        var scheduleInput = LoaderRegistry.GetStrategy(readerStrategyKey).Read(workbookPath);
         cancellationToken.ThrowIfCancellationRequested();
 
         progress?.Report(new(
