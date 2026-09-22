@@ -9,7 +9,8 @@ public static class AppData
     public const int WorkDaysPerWeek = 5;
     public const int DaysPerWeek = 7;
     public static readonly Time NormalWorkingTimePerDay = Time.FromHours(8);
-    public static readonly Time MaxWorkTimeWithoutBreak = Time.FromHours(6);
+     public static readonly Time MaxWorkTimeWithoutBreak = Time.FromHours(6);
+    public static readonly Time DayLength = Time.FromHours(24);
     public static readonly Time BreakTimeDuration = Time.FromMinutes(30);
     /// How long it takes to get from 1 patient to the other (maybe we will need to parametrize this depending on which patients)
     public static readonly Time MovingTimeDuration = Time.FromMinutes(30);

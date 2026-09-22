@@ -15,16 +15,20 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     /// <param name="cancellationToken">A token that can stop an in-progress search.</param>
     public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
     {
-        
         cancellationToken.ThrowIfCancellationRequested();
 
         CpModel model = new CpModel();
-
         // Which nurse visits which patient:
-        var isAssigned = CreateBoolVisitedVariables(model, input);
+        var (isAssigned, patientShortfall) = CreateBoolVisitedVariables(model, input);
 
         // When nurse visits a patient:
-        var (nurseDailyIntervals, patientStarts) = CreateNurseIntervalsVars(model, isAssigned, input);
+        var (nurseDailyIntervals, patientStarts, nurseOvertime, nurseWeeklyOvertime) = CreateNurseIntervalsVars(model, isAssigned, input);
+
+        model.Minimize(
+            LinearExpr.Sum(patientShortfall.Values) * 1000 +   // missed visits are expensive
+            LinearExpr.Sum(nurseOvertime.Values) * 1   +       // extra minutes are cheap
+            LinearExpr.Sum(nurseWeeklyOvertime.Values) * 10    // extra weekly minutes are more expensive
+        );
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -37,19 +41,60 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         CpSolverStatus status = solver.Solve(model, callback);
 
         cancellationToken.ThrowIfCancellationRequested();
+        
+        var nurseLookup = input.Nurses.ToDictionary(n => n.Id);
+        var patientLookup = input.Patients.ToDictionary(p => p.Id);
+        var visits = new List<ScheduledVisit>();
 
         if (status is not (CpSolverStatus.Optimal or CpSolverStatus.Feasible))
         {
-            // TODO: Add user-facing ScheduleIssue values here. Give each explainable
-            // constraint an assumption literal, then map the solver's infeasibility
-            // core back to messages and pass them as ScheduleResult.Issues.
+            // This should not happen
             return new ScheduleResult(false, [], []);
         }
 
-        var nurseLookup = input.Nurses.ToDictionary(n => n.Id);
-        var patientLookup = input.Patients.ToDictionary(p => p.Id);
+        var issues = new List<ScheduleIssue>();
 
-        var visits = new List<ScheduledVisit>();
+// --- Patients who wouldn't get all their required visits ---
+        foreach (var (patientId, shortfallVar) in patientShortfall)
+        {
+            int missed = (int)solver.Value(shortfallVar);
+            if (missed > 0)
+            {
+                var patient = patientLookup[patientId];
+                issues.Add(new ScheduleIssue(
+                    "Patient", patient.Id,
+                    $"{patient.PatientName} would get {missed} fewer visit(s) than required " +
+                    $"({patient.MinVisitsCount - missed} of {patient.MinVisitsCount})."));
+            }
+        }
+
+        // --- Nurses who'd need to work over the daily limit on a specific day ---
+        foreach (var (key, overtimeVar) in nurseOvertime)
+        {
+            var (day, nurseId) = key;
+            int slots = (int)solver.Value(overtimeVar);
+            if (slots > 0)
+            {
+                var nurse = nurseLookup[nurseId];
+                issues.Add(new ScheduleIssue(
+                    "Nurse", nurse.Id,
+                    $"{nurse.NurseName} would need to work {Time.FromSlot(slots)} more than the daily limit on day {day + 1}."));
+            }
+        }
+
+        // --- Nurses who'd need more than their weekly limit, across the whole week ---
+        foreach (var (nurseId, weeklyOvertimeVar) in nurseWeeklyOvertime)
+        {
+            int slots = (int)solver.Value(weeklyOvertimeVar);
+            if (slots > 0)
+            {
+                var nurse = nurseLookup[nurseId];
+                issues.Add(new ScheduleIssue(
+                    "Nurse", nurse.Id,
+                    $"{nurse.NurseName} would need {Time.FromSlot(slots)} more capacity this week, beyond their weekly limit."));
+            }
+        }
+        
 
         foreach (var ((day, nurseId, patientId), boolVar) in isAssigned)
         {
@@ -70,7 +115,7 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
             }
         }
 
-        return new ScheduleResult(true, visits, []);
+        return new ScheduleResult(true, visits, issues);
     }
 
     /// <summary>
@@ -103,62 +148,63 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     /// Creates the interval variables for each nurse-patient assignment on each day.
     /// The intervals are optional and only exist if the corresponding boolean variable is true.
     /// </summary>
-    /// 
-    /// <param name="model">The CP-SAT model to which the variables and constraints will be added.</param>
-    /// <param name="input">The scheduling input containing the list of nurses and patients.</param>
+    /// <param name="model">
+    ///     The CP-SAT model to which the variables and constraints will be added.
+    /// </param>
+    /// <param name="input">
+    ///     The scheduling input containing the list of nurses and patients.
+    /// </param>
     /// <returns>A dictionary mapping (day, nurseId, patientId) tuples to the corresponding boolean variables.</returns> <summary>
-/// 
-/// </summary>
-/// <param name="model"></param>
-/// <param name="isAssigned"></param>
-/// <param name="input"></param>
-/// <returns></returns>
-    private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar> Intervals, 
-        Dictionary<(int Day, PatientId PatientId), IntVar> Starts) 
+    /// 
+    /// </summary>
+    /// <param name="isAssigned"></param>
+    /// <returns></returns>
+    private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar> Intervals,
+        Dictionary<(int Day, PatientId PatientId), IntVar> Starts,
+        Dictionary<(int Day, NurseId NurseId), IntVar> NurseOvertime,
+        Dictionary<NurseId, IntVar> NurseWeeklyOvertime)
         CreateNurseIntervalsVars(CpModel model, Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> isAssigned, ScheduleInput input)
     {
         var nurseDailyIntervals = new Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar>();
         var patientStarts = new Dictionary<(int Day, PatientId PatientId), IntVar>();
- 
-        // Create interval variables for each nurse-patient assignment on this day
+
+        // Create interval variables for each nurse-patient assignment on this 
+        Dictionary<(int Day, NurseId NurseId), IntVar> nurseOvertime = new();
+        Dictionary<NurseId, IntVar> nurseWeeklyOvertime = new();
         for (int day = 0; day < AppData.WorkDaysPerWeek; day++)
         {
             foreach (var patient in input.Patients)
             {
-                Time duration = patient.GetOneVisitDuration();
-                int durationSlots = duration.ToSlot();
-
                 // Bounds in slot units
                 int minStartSlot = AppData.MinWorkDayStart.ToSlot();
-                int maxEndSlot   = AppData.MaxWorkDayEnd.ToSlot();
+                int maxEndSlot = AppData.MaxWorkDayEnd.ToSlot();
                 var patientStart = model.NewIntVar(minStartSlot, maxEndSlot, $"start_d{day}_p{patient.Id}");
-                var patientEnd   = model.NewIntVar(minStartSlot, maxEndSlot, $"end_d{day}_p{patient.Id}");
+                var patientEnd = model.NewIntVar(minStartSlot, maxEndSlot, $"end_d{day}_p{patient.Id}");
 
                 patientStarts[(day, patient.Id)] = patientStart;
-                
+
                 foreach (var nurse in input.Nurses)
                 {
                     var key = (day, nurse.Id, patient.Id);
                     var isAssignedVar = isAssigned[key];
                     var durationVar = model.NewIntVar(0, AppData.NormalWorkingTimePerDay.ToSlot(), $"dur_d{day}_n{nurse.Id}_p{patient.Id}");
-                    
+
                     model.Add(durationVar >= patient.GetOneVisitDuration().ToSlot()).OnlyEnforceIf(isAssignedVar);
-                    
+
                     model.Add(durationVar == 0).OnlyEnforceIf(isAssignedVar.Not());
-                    
+
                     var interval = model.NewOptionalIntervalVar(
-                        patientStart, 
-                        durationVar, 
-                        patientEnd, 
-                        isAssignedVar, 
+                        patientStart,
+                        durationVar,
+                        patientEnd,
+                        isAssignedVar,
                         $"interval_d{day}_n{nurse.Id}_p{patient.Id}"
                     );
                     nurseDailyIntervals[key] = interval;
-                    
+
                 }
             }
 
-            
             foreach (var nurse in input.Nurses)
             {
                 List<IntervalVar> allPatientInterval = [];
@@ -167,12 +213,12 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
                 {
                     var key = (day, nurse.Id, patient.Id);
                     var interval = nurseDailyIntervals[key];
-                    
+
                     allPatientInterval.Add(interval);
                     activeDurationsPerDay.Add(interval.SizeExpr());
                 }
                 model.AddNoOverlap(allPatientInterval);
-                
+
 
                 for (PatientId i = 0; i < input.Patients.Count; i++)
                 {
@@ -191,21 +237,24 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
 
                         // 2. Tie the order directly to the spacing constraint
                         // If (isAssigned[A] AND isAssigned[B] AND isABeforeB) => start(B) >= end(A) + transit
-                        model.Add(nurseDailyIntervals[keyB].StartExpr() >= 
+                        model.Add(nurseDailyIntervals[keyB].StartExpr() >=
                                   nurseDailyIntervals[keyA].EndExpr() + transitSlots)
-                            .OnlyEnforceIf(new[] { isAssigned[keyA], isAssigned[keyB], isABeforeB });
+                            .OnlyEnforceIf(new ILiteral[] { isAssigned[keyA], isAssigned[keyB], isABeforeB });
 
                         // If (isAssigned[A] AND isAssigned[B] AND NOT isABeforeB) => start(A) >= end(B) + transit
-                        model.Add(nurseDailyIntervals[keyA].StartExpr() >= 
+                        model.Add(nurseDailyIntervals[keyA].StartExpr() >=
                                   nurseDailyIntervals[keyB].EndExpr() + transitSlots)
                             .OnlyEnforceIf(new[] { isAssigned[keyA], isAssigned[keyB], isABeforeB.Not() });
                     }
                 }
-                model.Add(LinearExpr.Sum(activeDurationsPerDay) <= AppData.NormalWorkingTimePerDay.ToSlot());
+                // model.Add(LinearExpr.Sum(activeDurationsPerDay) <= AppData.NormalWorkingTimePerDay.ToSlot());
+                var overtime = model.NewIntVar(0, AppData.DayLength.ToSlot(), $"overtime_d{day}_n{nurse.Id}");
+                nurseOvertime[(day, nurse.Id)] = overtime;
+                model.Add(LinearExpr.Sum(activeDurationsPerDay) <= AppData.NormalWorkingTimePerDay.ToSlot() + overtime);
             }
         }
 
-        
+
 
         // Ensure no nurse exceeds their weekly work time limit       
         foreach (var nurse in input.Nurses)
@@ -213,23 +262,25 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
             List<LinearExpr> activeDurationsWeek = [];
             for (int day = 0; day < AppData.WorkDaysPerWeek; day++)
             {
-                foreach (var patient in input.Patients)       
+                foreach (var patient in input.Patients)
                 {
                     var interval = nurseDailyIntervals[(day, nurse.Id, patient.Id)];
-                    
+
                     activeDurationsWeek.Add(interval.SizeExpr());
                 }
             }
-
-            model.Add(LinearExpr.Sum(activeDurationsWeek) <= nurse.WorkTimePerWeek.ToSlot());
+            var weeklyOvertime = model.NewIntVar(0, AppData.DaysPerWeek * AppData.DayLength.ToSlot(), $"weekly_overtime_n{nurse.Id}");
+            nurseWeeklyOvertime[nurse.Id] = weeklyOvertime;
+            model.Add(LinearExpr.Sum(activeDurationsWeek) <= nurse.WorkTimePerWeek.ToSlot() + weeklyOvertime);
         }
-        
-        return (nurseDailyIntervals, patientStarts);
+
+        return (nurseDailyIntervals, patientStarts, nurseOvertime, nurseWeeklyOvertime);
     }
 
-    private Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> CreateBoolVisitedVariables(CpModel model, ScheduleInput input)
+    private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> IsAssigned, Dictionary<PatientId, IntVar> PatientShortfall) CreateBoolVisitedVariables(CpModel model, ScheduleInput input)
     {
         var isAssigned = new Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar>();
+        var patientShortfall = new Dictionary<PatientId, IntVar>();
         foreach (var patient in input.Patients)
         {
             var weeklyVisitVars = new List<BoolVar>();
@@ -247,16 +298,18 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
                     }
 
                     isAssigned[key] = isNurseAssigned;
-                    
+
                     dailyNursesForPatient.Add(isNurseAssigned);
                 }
-        
+
                 model.AddAtMostOne(dailyNursesForPatient);
                 weeklyVisitVars.AddRange(dailyNursesForPatient);
             }
-            model.Add(LinearExpr.Sum(weeklyVisitVars) >= patient.MinVisitsCount);
+            // model.Add(LinearExpr.Sum(weeklyVisitVars) >= patient.MinVisitsCount);
+            patientShortfall[patient.Id] = model.NewIntVar(0, patient.MinVisitsCount, $"shortfall_p{patient.Id}");
+            model.Add(LinearExpr.Sum(weeklyVisitVars) + patientShortfall[patient.Id] >= patient.MinVisitsCount);
         }
 
-        return isAssigned;
+        return (isAssigned, patientShortfall);
     }
 }

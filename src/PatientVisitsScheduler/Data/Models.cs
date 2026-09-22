@@ -19,7 +19,10 @@ public record ScheduledVisit(
 /// Add these to <see cref="ScheduleResult.Issues"/> when the scheduler can identify
 /// a conflicting requirement; the results screen displays every message automatically.
 /// </summary>
-public record ScheduleIssue(string Message);
+public record ScheduleIssue(
+    string Subject, 
+    int Id,
+    string Message);
 
 /// <summary>
 /// Result of the SAT scheduler, including any explanations of infeasibility.

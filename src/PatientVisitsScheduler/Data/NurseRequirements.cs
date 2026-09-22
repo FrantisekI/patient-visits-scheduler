@@ -58,6 +58,10 @@ public readonly record struct NurseRequirements
         } while (Interlocked.CompareExchange(ref _nextId, id.Value + 1, currentNext) != currentNext);
     }
 
+    /// <summary>
+    /// Usually all nurses work all workdays, but this can be overridden.
+    /// </summary>
+    /// <returns></returns>
     private static bool[] CreateDefaultAvailableDays()
     {
         var days = new bool[AppData.WorkDaysPerWeek];
