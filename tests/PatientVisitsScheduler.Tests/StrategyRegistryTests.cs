@@ -1,4 +1,7 @@
 using PatientVisitsScheduler.Infrastructure;
+using PatientVisitsScheduler.Infrastructure.Exporting;
+using PatientVisitsScheduler.Infrastructure.FileReading;
+using PatientVisitsScheduler.Infrastructure.Solving;
 
 namespace PatientVisitsScheduler.Tests;
 
@@ -87,6 +90,18 @@ public class StrategyRegistryTests
 
         Assert.Throws<ArgumentNullException>(() => registry.Register(null!));
         Assert.Throws<ArgumentNullException>(() => registry.Replace(null!));
+    }
+
+    [Fact]
+    public void ConcreteRegistries_ExposeEveryBuiltInStrategyUsedByTheApplication()
+    {
+        var loaderKeys = new LoaderStrategyRegistry().GetAll().Select(strategy => strategy.Key).Order().ToArray();
+        var exportKeys = new ExportStrategyRegistry().GetAll().Select(strategy => strategy.Key).Order().ToArray();
+        var solverKeys = new SolverStrategyRegistry().GetAll().Select(strategy => strategy.Key).Order().ToArray();
+
+        Assert.Equal(["basic-read", "sqlite-read"], loaderKeys);
+        Assert.Equal(["basic-dump", "sqlite-write"], exportKeys);
+        Assert.Equal(["basic-nurse-patient-solver"], solverKeys);
     }
 
     private sealed class TestStrategy(string key) : IStrategyType
