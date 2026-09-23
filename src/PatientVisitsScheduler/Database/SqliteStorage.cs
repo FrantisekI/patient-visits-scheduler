@@ -358,16 +358,25 @@ internal sealed class SqliteStorage : IScheduleStore
             int startMinutes = reader.GetInt32(3);
             int durationMinutes = reader.GetInt32(4);
 
-            if (nurses.TryGetValue(nurseId, out var nurse) && patients.TryGetValue(patientId, out var patient))
+            if (!nurses.TryGetValue(nurseId, out var nurse))
             {
-                visits.Add(new ScheduledVisit(
-                    day,
-                    nurse,
-                    patient,
-                    Time.FromMinutes(startMinutes),
-                    Time.FromMinutes(durationMinutes)
-                ));
+                throw new InvalidDataException(
+                    $"Scheduled visit references missing nurse ID '{nurseId}'.");
             }
+
+            if (!patients.TryGetValue(patientId, out var patient))
+            {
+                throw new InvalidDataException(
+                    $"Scheduled visit references missing patient ID '{patientId}'.");
+            }
+
+            visits.Add(new ScheduledVisit(
+                day,
+                nurse,
+                patient,
+                Time.FromMinutes(startMinutes),
+                Time.FromMinutes(durationMinutes)
+            ));
         }
 
         return visits;
