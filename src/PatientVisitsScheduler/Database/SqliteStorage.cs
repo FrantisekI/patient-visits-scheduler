@@ -358,6 +358,13 @@ internal sealed class SqliteStorage : IScheduleStore
             int startMinutes = reader.GetInt32(3);
             int durationMinutes = reader.GetInt32(4);
 
+            if (day < 0 || day >= AppData.WorkDaysPerWeek)
+            {
+                throw new InvalidDataException(
+                    $"Scheduled visit has invalid day '{day}'. " +
+                    $"Expected a workday from 0 to {AppData.WorkDaysPerWeek - 1}.");
+            }
+
             if (!nurses.TryGetValue(nurseId, out var nurse))
             {
                 throw new InvalidDataException(
