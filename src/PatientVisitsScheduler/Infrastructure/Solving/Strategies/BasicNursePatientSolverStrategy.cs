@@ -87,6 +87,19 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
             }
         }
 
+        // --- Patients who would receive less total care time than required ---
+        foreach (var (patientId, careShortfallVar) in patientCareShortfall)
+        {
+            int slots = (int)solver.Value(careShortfallVar);
+            if (slots > 0)
+            {
+                var patient = patientLookup[patientId];
+                issues.Add(new ScheduleIssue(
+                    "Patient", patient.Id,
+                    $"{patient.PatientName} would receive {Time.FromSlot(slots)} less care time than required this week."));
+            }
+        }
+
         // --- Nurses who'd need to work over the daily limit on a specific day ---
         foreach (var (key, overtimeVar) in nurseOvertime)
         {
