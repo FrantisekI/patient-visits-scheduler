@@ -109,7 +109,7 @@
     <value>Vypočítat další harmonogram</value>
   </data>
   <data name="DownloadSchedule" xml:space="preserve">
-    <value>Stáhnout hotový&#xA;rozvrh (.xlsx)</value>
+    <value>Stáhnout hotový&#xA;rozvrh</value>
   </data>
   <data name="SaveToExistingWorkbook" xml:space="preserve">
     <value>Zapsat do existujícího&#xA;souboru</value>
