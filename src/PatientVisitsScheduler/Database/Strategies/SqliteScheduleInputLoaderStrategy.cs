@@ -34,6 +34,14 @@ public sealed class SqliteScheduleInputLoaderStrategy : IScheduleInputLoaderStra
             throw new FileNotFoundException($"SQLite database not found: '{filePath}'.", filePath);
         }
 
+        var extension = Path.GetExtension(filePath);
+        if (!SupportedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException(
+                $"Unsupported database extension for '{filePath}'. " +
+                $"Supported extensions: {string.Join(", ", SupportedExtensions)}.");
+        }
+
         return _storeFactory(filePath).ReadInput();
     }
 }
