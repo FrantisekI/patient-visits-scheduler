@@ -199,10 +199,14 @@ public class SatRunnerTests
         Assert.True(status.IsFeasible);
         Assert.Equal(AppData.WorkDaysPerWeek, status.Visits.Count);
 
-        var issue = Assert.Single(status.Issues);
-        Assert.Equal("Patient", issue.Subject);
-        Assert.Equal(patients[0].Id.Value, issue.Id);
-        Assert.Contains("1 fewer visit", issue.Message);
+        Assert.Contains(status.Issues, issue =>
+            issue.Subject == "Patient" &&
+            issue.Id == patients[0].Id.Value &&
+            issue.Message.Contains("1 fewer visit"));
+        Assert.Contains(status.Issues, issue =>
+            issue.Subject == "Patient" &&
+            issue.Id == patients[0].Id.Value &&
+            issue.Message.Contains("02:00 less care time"));
     }
 
     [Fact]

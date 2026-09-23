@@ -34,10 +34,14 @@ public class SolverEdgeCaseTests
 
         Assert.True(result.IsFeasible);
         Assert.Empty(result.Visits);
-        var issue = Assert.Single(result.Issues);
-        Assert.Equal("Patient", issue.Subject);
-        Assert.Equal(patient.Id.Value, issue.Id);
-        Assert.Contains("2 fewer visit", issue.Message);
+        Assert.Contains(result.Issues, issue =>
+            issue.Subject == "Patient" &&
+            issue.Id == patient.Id.Value &&
+            issue.Message.Contains("2 fewer visit"));
+        Assert.Contains(result.Issues, issue =>
+            issue.Subject == "Patient" &&
+            issue.Id == patient.Id.Value &&
+            issue.Message.Contains("02:00 less care time"));
     }
 
     [Fact]
