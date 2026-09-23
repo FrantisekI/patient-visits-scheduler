@@ -68,6 +68,8 @@ public class ScheduleFileManager
             throw new NotSupportedException($"Strategy '{strategyKey}' cannot create a new file.");
         }
 
+        EnsureCanCreate(strategy);
+
         strategy.CreateNew(FilePath, schedule, options);
     }
 
@@ -81,6 +83,21 @@ public class ScheduleFileManager
         {
             throw new NotSupportedException(
                 $"Strategy '{strategy.Key}' cannot edit '{FilePath}'. Supported extensions: {string.Join(", ", strategy.SupportedEditExtensions)}.");
+        }
+    }
+
+    private void EnsureCanCreate(IScheduleExportStrategy strategy)
+    {
+        var supportedExtensions = strategy.SupportedEditExtensions
+            .Append(strategy.DefaultCreateExtension!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (!supportedExtensions.Contains(Path.GetExtension(FilePath), StringComparer.OrdinalIgnoreCase))
+        {
+            throw new NotSupportedException(
+                $"Strategy '{strategy.Key}' cannot create '{FilePath}'. " +
+                $"Supported extensions: {string.Join(", ", supportedExtensions)}.");
         }
     }
 

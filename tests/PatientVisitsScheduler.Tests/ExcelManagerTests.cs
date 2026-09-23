@@ -168,6 +168,29 @@ public sealed class ScheduleFileManagerTests : IDisposable
     }
 
     [Fact]
+    public void CreateFileWithSchedule_WithUnsupportedTargetExtension_RefusesToCreateTheFile()
+    {
+        var unsupportedPath = Path.Combine(Path.GetTempPath(), $"scheduler-{Guid.NewGuid():N}.csv");
+        try
+        {
+            var manager = new ScheduleFileManager(unsupportedPath);
+
+            var exception = Assert.Throws<NotSupportedException>(() =>
+                manager.CreateFileWithSchedule(new ScheduleResult(true, [], [])));
+
+            Assert.Contains("cannot create", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(unsupportedPath));
+        }
+        finally
+        {
+            if (File.Exists(unsupportedPath))
+            {
+                File.Delete(unsupportedPath);
+            }
+        }
+    }
+
+    [Fact]
     public void CreateFileWithSchedule_WhenStrategyFails_PropagatesTheOriginalException()
     {
         var expected = new IOException("Create failed.");
