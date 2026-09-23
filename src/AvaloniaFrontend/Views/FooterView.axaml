@@ -18,25 +18,24 @@
                 <Button x:Name="StrategySettingsButton"
                         Grid.Column="0"
                         Command="{Binding ToggleSettingsCommand}"
+                        Width="48"
+                        Height="48"
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="0"
                         Cursor="Hand">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="⚙" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" />
-                        <TextBlock Text="{Binding L[AdvancedSettings]}"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" />
-                        <TextBlock Text="{Binding SettingsToggleGlyph}"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" />
-                    </StackPanel>
+                    <PathIcon Data="{StaticResource settings_regular}"
+                              Width="24"
+                              Height="24"
+                              Foreground="#2F765D" />
                 </Button>
             </Grid>
         </Border>
 
         <!-- A Popup is rendered above the window content, rather than as a footer child. -->
-        <Popup IsOpen="{Binding IsSettingsOpen}"
+        <Popup IsOpen="{Binding IsSettingsOpen, Mode=TwoWay}"
+               IsLightDismissEnabled="True"
+               OverlayInputPassThroughElement="{Binding #StrategySettingsButton}"
                PlacementTarget="{Binding #StrategySettingsButton}"
                Placement="TopEdgeAlignedLeft"
                VerticalOffset="-8">
@@ -83,6 +82,9 @@
                                        Foreground="{DynamicResource SecondaryTextBrush}" />
                             <ListBox ItemsSource="{Binding InputStrategies}"
                                      SelectedItem="{Binding SelectedInputStrategy, Mode=TwoWay}"
+                                     MaxHeight="150"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      BorderThickness="0"
                                      Background="Transparent"
                                      Padding="0">
@@ -106,6 +108,9 @@
                                        Foreground="{DynamicResource SecondaryTextBrush}" />
                             <ListBox ItemsSource="{Binding SolvingStrategies}"
                                      SelectedItem="{Binding SelectedSolvingStrategy, Mode=TwoWay}"
+                                     MaxHeight="150"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      BorderThickness="0"
                                      Background="Transparent"
                                      Padding="0">
@@ -129,6 +134,9 @@
                                        Foreground="{DynamicResource SecondaryTextBrush}" />
                             <ListBox ItemsSource="{Binding OutputStrategies}"
                                      SelectedItem="{Binding SelectedOutputStrategy, Mode=TwoWay}"
+                                     MaxHeight="150"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      BorderThickness="0"
                                      Background="Transparent"
                                      Padding="0">
