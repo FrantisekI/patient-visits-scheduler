@@ -72,6 +72,26 @@ public sealed class SqliteScheduleStrategiesTests : IDisposable
     }
 
     [Fact]
+    public void Writer_Edit_WithUnsupportedExtension_RejectsTheExistingDatabase()
+    {
+        var database = CreateDatabase(_databasePath);
+        var (nurses, patients) = database.ReadInput();
+        File.Move(_databasePath, _unsupportedPath);
+        var schedule = new ScheduleResult(
+            true,
+            [new ScheduledVisit(2, nurses[0], patients[0], Time.FromMinutes(480), Time.FromMinutes(60))],
+            []);
+
+        var exception = Assert.Throws<InvalidDataException>(() =>
+            new SqliteScheduleWriter().Edit(
+                _unsupportedPath,
+                schedule,
+                new ExportOptions(new DateOnly(2026, 1, 5))));
+
+        Assert.Contains("Unsupported", exception.Message);
+    }
+
+    [Fact]
     public void Writer_ValidatesArgumentsAndRefusesToCreateIndependentDatabase()
     {
         var writer = new SqliteScheduleWriter();

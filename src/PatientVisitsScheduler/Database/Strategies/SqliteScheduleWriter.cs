@@ -37,6 +37,14 @@ public sealed class SqliteScheduleWriter : IScheduleExportStrategy
             throw new FileNotFoundException($"SQLite database not found: '{databasePath}'.", databasePath);
         }
 
+        var extension = Path.GetExtension(databasePath);
+        if (!SupportedEditExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException(
+                $"Unsupported database extension for '{databasePath}'. " +
+                $"Supported extensions: {string.Join(", ", SupportedEditExtensions)}.");
+        }
+
         _storeFactory(databasePath).ReplaceSchedule(schedule);
     }
 
