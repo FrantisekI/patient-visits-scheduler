@@ -13,7 +13,7 @@ public sealed class SqliteManagerTests : IDisposable
         var manager = new SqliteManager(_databasePath);
         manager.InitializeDatabase();
         manager.SaveInput(
-            [new NurseRequirements("Ada", Time.FromMinutes(240), [true, false, true, false, false, false, false])],
+            [new NurseRequirements("Ada", Time.FromMinutes(240), [true, false, true, false, false])],
             [new PatientRequirements("Ben", Time.FromMinutes(60), 2)]);
 
         var (nurses, patients) = manager.ReadInput();
@@ -78,7 +78,7 @@ public sealed class SqliteManagerTests : IDisposable
         var manager = new SqliteManager(_databasePath);
         manager.InitializeDatabase();
         manager.SaveInput(
-            [new NurseRequirements("Ada", Time.FromMinutes(240), [true, true, true, true, true, false, false])],
+            [new NurseRequirements("Ada", Time.FromMinutes(240), [true, true, true, true, true])],
             [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
 
         var (nurses, patients) = manager.ReadInput();

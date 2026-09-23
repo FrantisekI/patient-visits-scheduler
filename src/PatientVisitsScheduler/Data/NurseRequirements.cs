@@ -44,6 +44,14 @@ public readonly record struct NurseRequirements
 
     public NurseRequirements(string nurseName, Time workTimePerWeek, bool[] availableDays, NurseId id)
     {
+        ArgumentNullException.ThrowIfNull(availableDays);
+        if (availableDays.Length != AppData.WorkDaysPerWeek)
+        {
+            throw new ArgumentException(
+                $"Availability must provide exactly {AppData.WorkDaysPerWeek} workday values.",
+                nameof(availableDays));
+        }
+
         Id = id;
         NurseName = nurseName;
         WorkTimePerWeek = workTimePerWeek;
