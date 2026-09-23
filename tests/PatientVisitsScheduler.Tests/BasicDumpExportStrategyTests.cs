@@ -37,6 +37,25 @@ public sealed class BasicDumpExportStrategyTests : IDisposable
     }
 
     [Fact]
+    public void CreateNew_WithEmptySchedule_WritesAValidCustomWorksheet()
+    {
+        var weekStart = new DateOnly(2026, 1, 5);
+
+        new BasicDumpExportStrategy().CreateNew(
+            _workbookPath,
+            new ScheduleResult(false, [], []),
+            new ExportOptions(weekStart, "No visits"));
+
+        using var workbook = new XLWorkbook(_workbookPath);
+        var sheet = workbook.Worksheet("No visits");
+
+        Assert.Equal(weekStart.ToDateTime(TimeOnly.MinValue), sheet.Cell("B1").GetDateTime());
+        Assert.Equal("Nurse Name", sheet.Cell("A3").GetString());
+        Assert.Equal("Patient Name", sheet.Cell("F3").GetString());
+        Assert.True(sheet.Cell("A4").IsEmpty());
+    }
+
+    [Fact]
     public void Edit_NewSheet_PreservesOtherWorksheets()
     {
         using (var workbook = new XLWorkbook())

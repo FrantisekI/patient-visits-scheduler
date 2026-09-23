@@ -113,6 +113,34 @@ public sealed class SqliteManagerTests : IDisposable
     }
 
     [Fact]
+    public void SaveInput_WithInvalidNurseCapacity_RejectsTheImportAndKeepsExistingRequirements()
+    {
+        var manager = CreateManagerWithOneRequirementSet();
+
+        Assert.Throws<ArgumentException>(() => manager.SaveInput(
+            [new NurseRequirements("Invalid", Time.FromMinutes(0), [true, true, true, true, true])],
+            [new PatientRequirements("Replacement", Time.FromMinutes(60), 1)]));
+
+        AssertExistingRequirementSet(manager);
+    }
+
+    [Fact]
+    public void SaveInput_WithDuplicateNurseId_RejectsTheImportAndKeepsExistingRequirements()
+    {
+        var manager = CreateManagerWithOneRequirementSet();
+        var sharedId = new NurseId(9000);
+
+        Assert.Throws<ArgumentException>(() => manager.SaveInput(
+            [
+                new NurseRequirements("First", Time.FromMinutes(60), [true, true, true, true, true], sharedId),
+                new NurseRequirements("Second", Time.FromMinutes(60), [true, true, true, true, true], sharedId)
+            ],
+            [new PatientRequirements("Replacement", Time.FromMinutes(60), 1)]));
+
+        AssertExistingRequirementSet(manager);
+    }
+
+    [Fact]
     public void ExportSchedule_ReplacesPreviouslyExportedVisits()
     {
         var manager = new SqliteManager(_databasePath);
@@ -453,6 +481,23 @@ public sealed class SqliteManagerTests : IDisposable
         Assert.Equal(expectedStartMinutes, visit.StartTime.TotalMinutes);
         Assert.Equal(expectedDurationMinutes, visit.Duration.TotalMinutes);
         Assert.Equal(expectedStartMinutes + expectedDurationMinutes, visit.EndTime.TotalMinutes);
+    }
+
+    private SqliteManager CreateManagerWithOneRequirementSet()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Existing nurse", Time.FromMinutes(480), [true, false, false, false, false])],
+            [new PatientRequirements("Existing patient", Time.FromMinutes(60), 1)]);
+        return manager;
+    }
+
+    private static void AssertExistingRequirementSet(SqliteManager manager)
+    {
+        var (nurses, patients) = manager.ReadInput();
+        Assert.Equal("Existing nurse", Assert.Single(nurses).NurseName);
+        Assert.Equal("Existing patient", Assert.Single(patients).PatientName);
     }
 
     public void Dispose()

@@ -78,6 +78,36 @@ public class SolverEdgeCaseTests
     }
 
     [Fact]
+    public void Run_NineHourVisit_ReportsOneHourOfDailyOvertime()
+    {
+        var nurse = new NurseRequirements("Ada", Time.FromHours(40));
+        var patient = new PatientRequirements("Ben", Time.FromHours(9), 1);
+
+        var result = Run([nurse], [patient]);
+
+        var issue = Assert.Single(result.Issues);
+        Assert.Equal("Nurse", issue.Subject);
+        Assert.Equal(nurse.Id.Value, issue.Id);
+        Assert.Contains("01:00", issue.Message);
+        Assert.Contains("daily limit", issue.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Run_WeeklyCapacityExceededByOneHour_ReportsOneHourOfWeeklyOvertime()
+    {
+        var nurse = new NurseRequirements("Ada", Time.FromHours(1));
+        var patient = new PatientRequirements("Ben", Time.FromHours(2), 1);
+
+        var result = Run([nurse], [patient]);
+
+        var issue = Assert.Single(result.Issues);
+        Assert.Equal("Nurse", issue.Subject);
+        Assert.Equal(nurse.Id.Value, issue.Id);
+        Assert.Contains("01:00", issue.Message);
+        Assert.Contains("this week", issue.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Run_DuplicateNurseIds_RejectsAmbiguousSolverInput()
     {
         var sharedId = new NurseId(7000);
