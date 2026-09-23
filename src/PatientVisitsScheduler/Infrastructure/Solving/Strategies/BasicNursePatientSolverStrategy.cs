@@ -14,6 +14,7 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     /// </summary>
     /// <param name="input">Constraints we want to satisfy</param>
     /// <param name="cancellationToken">A token that can stop an in-progress search.</param>
+    /// <param name="maximumExecutionTime">How long is the max duration for the solving</param>
     /// <summary>
     /// Calculates a schedule, stopping when cancelled or when the supplied CP-SAT time limit expires.
     /// </summary>
@@ -194,14 +195,11 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     /// <param name="model">
     ///     The CP-SAT model to which the variables and constraints will be added.
     /// </param>
+    /// <param name="isAssigned">Dictionary of bool variables telling the optional intervals if for triple - nurse, patient, day this interval should exist</param>
     /// <param name="input">
     ///     The scheduling input containing the list of nurses and patients.
     /// </param>
-    /// <returns>A dictionary mapping (day, nurseId, patientId) tuples to the corresponding boolean variables.</returns> <summary>
-    /// 
-    /// </summary>
-    /// <param name="isAssigned"></param>
-    /// <returns></returns>
+    /// <returns>A dictionary mapping (day, nurseId, patientId) tuples to the corresponding boolean variables.</returns>
     private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar> Intervals,
         Dictionary<(int Day, PatientId PatientId), IntVar> Starts,
         Dictionary<(int Day, NurseId NurseId), IntVar> NurseOvertime,

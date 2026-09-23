@@ -26,6 +26,11 @@ public class StrategyRegistry<T> where T : IStrategyType
         }
     }
 
+    /// <summary>
+    /// If strategy with the same name exists, replace it with the new one
+    /// </summary>
+    /// <param name="strategy">Strategy object</param>
+    /// <exception cref="ArgumentException">When the strategy is not in the currently registered ones, it throws - nothing to replace</exception>
     public void Replace(T strategy)
     {
         ArgumentNullException.ThrowIfNull(strategy);

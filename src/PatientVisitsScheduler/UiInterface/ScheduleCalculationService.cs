@@ -30,7 +30,16 @@ public class ScheduleCalculationService
         LoaderRegistry = loaderRegistry ?? new LoaderStrategyRegistry();
         SolverRegistry = solverRegistry ?? new SolverStrategyRegistry();
     }
-
+/// <summary>
+/// Wrapper around reader and solver strategy registry which also executes both of them  
+/// </summary>
+/// <param name="workbookPath">Path to the file we want to read constraints from</param>
+/// <param name="progress">Object we report messages of what is done to</param>
+/// <param name="cancellationToken">Object what can be called to cancel the solving process</param>
+/// <param name="readerStrategyKey">Unique identifier of strategy used to read constraints</param>
+/// <param name="solverStrategyKey">Unique identifier of strategy used to solve constrains</param>
+/// <param name="maximumSolverTime">Timeout for solver</param>
+/// <returns>Schedule satisfying the constraints or information that they are infeasible</returns>
     public ScheduleResult Calculate(
         string workbookPath,
         IProgress<ScheduleCalculationProgress>? progress = null,
