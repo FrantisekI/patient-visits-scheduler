@@ -36,8 +36,9 @@ public class PatientRequirementsTests
     [Fact]
     public void Constructor_WithLowerExplicitId_DoesNotMoveGeneratedIdSequenceBackwards()
     {
+        _ = new PatientRequirements("High imported patient", Time.FromHours(1), 1, 10_000);
         var beforeImport = new PatientRequirements("Before", Time.FromHours(1), 1);
-        _ = new PatientRequirements("Older", Time.FromHours(1), 1, beforeImport.Id.Value - 1);
+        _ = new PatientRequirements("Older", Time.FromHours(1), 1, 0);
         var afterImport = new PatientRequirements("After", Time.FromHours(1), 1);
 
         Assert.True(afterImport.Id > beforeImport.Id);
@@ -74,4 +75,5 @@ public class PatientRequirementsTests
         Assert.Throws<ArgumentException>(() =>
             new PatientRequirements("Ben", Time.FromMinutes(30), 2));
     }
+
 }

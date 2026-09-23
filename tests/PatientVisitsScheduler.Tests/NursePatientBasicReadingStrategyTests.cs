@@ -194,6 +194,18 @@ public sealed class NursePatientBasicReadingStrategyTests : IDisposable
         Assert.Equal(missingPath, exception.FileName);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Read_WithBlankPath_ThrowsArgumentException(string? path)
+    {
+        var exception = Assert.ThrowsAny<ArgumentException>(() =>
+            new NursePatientBasicReadingStrategy().Read(path!));
+
+        Assert.Equal("filePath", exception.ParamName);
+    }
+
     [Fact]
     public void Read_WithUnsupportedExistingExtension_ThrowsInvalidDataException()
     {

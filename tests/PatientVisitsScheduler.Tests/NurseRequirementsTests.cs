@@ -32,13 +32,17 @@ public class NurseRequirementsTests
     [Fact]
     public void Constructor_WithLowerExplicitId_DoesNotMoveGeneratedIdSequenceBackwards()
     {
+        _ = new NurseRequirements(
+            "High imported nurse",
+            Time.FromHours(40),
+            [true, true, true, true, true],
+            10_000);
         var beforeImport = new NurseRequirements("Before import", Time.FromHours(40));
-        var lowerExplicitId = beforeImport.Id.Value - 1;
         _ = new NurseRequirements(
             "Older imported nurse",
             Time.FromHours(40),
             [true, true, true, true, true],
-            lowerExplicitId);
+            0);
 
         var afterImport = new NurseRequirements("After import", Time.FromHours(40));
 

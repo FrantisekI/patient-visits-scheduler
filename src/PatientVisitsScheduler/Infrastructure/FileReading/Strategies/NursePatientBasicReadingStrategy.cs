@@ -23,6 +23,8 @@ public class NursePatientBasicReadingStrategy : IScheduleInputLoaderStrategy
     /// <exception cref="InvalidDataException">Thrown when the workbook structure or cell content cannot be parsed.</exception>
     public ScheduleInput Read(string filePath, ReaderOptions? options = null)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
         if (options == null)
         {
             options = new ReaderOptions();
