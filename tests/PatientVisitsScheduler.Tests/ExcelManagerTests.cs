@@ -18,7 +18,7 @@ public sealed class ScheduleFileManagerTests : IDisposable
     [InlineData(" ")]
     public void Constructor_WithBlankPath_ThrowsArgumentException(string? path)
     {
-        var exception = Assert.Throws<ArgumentException>(() => new ScheduleFileManager(path!));
+        var exception = Assert.ThrowsAny<ArgumentException>(() => new ScheduleFileManager(path!));
 
         Assert.Equal("filePath", exception.ParamName);
     }

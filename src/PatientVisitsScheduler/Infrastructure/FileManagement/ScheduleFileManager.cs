@@ -20,6 +20,7 @@ public class ScheduleFileManager
         ExportStrategyRegistry? exportRegistry = null,
         LoaderStrategyRegistry? loaderRegistry = null)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         FilePath = filePath;
         ExportRegistry = exportRegistry ?? new ExportStrategyRegistry();
         LoaderRegistry = loaderRegistry ?? new LoaderStrategyRegistry();
