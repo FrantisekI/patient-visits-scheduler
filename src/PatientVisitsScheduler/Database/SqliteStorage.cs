@@ -82,8 +82,23 @@ internal sealed class SqliteStorage : IScheduleStore
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        EnableForeignKeys(connection);
 
         using var transaction = connection.BeginTransaction();
+
+        // A workbook import represents one complete scheduling input. Remove the
+        // previous input and its schedule so requirements from separate imports
+        // cannot be combined accidentally.
+        using (var clearCommand = connection.CreateCommand())
+        {
+            clearCommand.Transaction = transaction;
+            clearCommand.CommandText = @"
+                DELETE FROM scheduled_visits;
+                DELETE FROM nurse_availabilities;
+                DELETE FROM nurses;
+                DELETE FROM patients;";
+            clearCommand.ExecuteNonQuery();
+        }
 
         // 1. Insert Nurses and their 1:N Availabilities
         using var insertNurseCmd = connection.CreateCommand();

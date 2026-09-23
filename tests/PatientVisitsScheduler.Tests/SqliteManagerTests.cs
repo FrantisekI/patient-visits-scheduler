@@ -73,6 +73,30 @@ public sealed class SqliteManagerTests : IDisposable
     }
 
     [Fact]
+    public void SaveInput_ASecondImport_ReplacesThePreviousRequirements()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("First nurse", Time.FromMinutes(240), [true, true, true, true, true])],
+            [new PatientRequirements("First patient", Time.FromMinutes(60), 1)]);
+
+        manager.SaveInput(
+            [new NurseRequirements("Replacement nurse", Time.FromMinutes(480), [false, true, false, true, false])],
+            [new PatientRequirements("Replacement patient", Time.FromMinutes(120), 2)]);
+
+        var (nurses, patients) = manager.ReadInput();
+
+        var nurse = Assert.Single(nurses);
+        Assert.Equal("Replacement nurse", nurse.NurseName);
+        Assert.Equal([false, true, false, true, false], nurse.AvailableDays);
+        var patient = Assert.Single(patients);
+        Assert.Equal("Replacement patient", patient.PatientName);
+        Assert.Equal(120, patient.MinVisitsTimePerWeek.TotalMinutes);
+        Assert.Equal(2, patient.MinVisitsCount);
+    }
+
+    [Fact]
     public void ExportSchedule_ReplacesPreviouslyExportedVisits()
     {
         var manager = new SqliteManager(_databasePath);
