@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Database;
 
@@ -145,6 +146,32 @@ public sealed class SqliteManagerTests : IDisposable
         var replacementVisits = manager.ReadSchedule();
         Assert.Single(replacementVisits);
         AssertVisit(replacementVisits[0], 2, "Bea", "Drew", 600, 90);
+    }
+
+    [Fact]
+    public void ExportSchedule_WhenAVisitReferencesAnUnknownNurse_RollsBackAndKeepsThePreviousSchedule()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true])],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
+        var (nurses, patients) = manager.ReadInput();
+        var existingVisit = new ScheduledVisit(
+            0, nurses[0], patients[0], Time.FromMinutes(420), Time.FromMinutes(60));
+        manager.ExportSchedule(new ScheduleResult(true, [existingVisit], []));
+
+        var unknownNurse = new NurseRequirements(
+            "Not stored", Time.FromMinutes(480), [true, true, true, true, true],
+            new NurseId(nurses[0].Id.Value + 100_000));
+        var invalidVisit = new ScheduledVisit(
+            1, unknownNurse, patients[0], Time.FromMinutes(480), Time.FromMinutes(60));
+
+        Assert.Throws<SqliteException>(() =>
+            manager.ExportSchedule(new ScheduleResult(true, [invalidVisit], [])));
+
+        var remainingVisit = Assert.Single(manager.ReadSchedule());
+        AssertVisit(remainingVisit, 0, "Ada", "Ben", 420, 60);
     }
 
     private static void AssertVisit(
