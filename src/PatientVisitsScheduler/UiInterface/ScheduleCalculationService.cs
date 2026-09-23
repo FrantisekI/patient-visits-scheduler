@@ -1,5 +1,4 @@
 using PatientVisitsScheduler.Data;
-using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.Sat;
 using System.Threading;
 using PatientVisitsScheduler.Infrastructure.FileReading;

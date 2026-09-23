@@ -89,7 +89,34 @@ public class ScheduleCalculationServiceTests
         Assert.Null(reader.ReadPath);
     }
 
-    private sealed class RecordingReader(ScheduleInput input, string key = "basic-read") : IScheduleInputLoaderStrategy
+    [Fact]
+    public void Calculate_WhenCancelledAfterReading_StopsBeforeBuildingOrSolving()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var reader = new RecordingReader(
+            new ScheduleInput { Nurses = [], Patients = [] },
+            onRead: cancellation.Cancel);
+        var loaderRegistry = new LoaderStrategyRegistry();
+        loaderRegistry.Replace(reader);
+        var solver = new StubSolver(new ScheduleResult(true, [], []));
+        var solverRegistry = new SolverStrategyRegistry();
+        solverRegistry.Replace(solver);
+        var progress = new CollectingProgress();
+        var service = new ScheduleCalculationService(loaderRegistry, solverRegistry);
+
+        Assert.Throws<OperationCanceledException>(() =>
+            service.Calculate("input-from-test.xlsx", progress, cancellation.Token));
+
+        Assert.Equal("input-from-test.xlsx", reader.ReadPath);
+        Assert.Null(solver.Input);
+        var progressItem = Assert.Single(progress.Values);
+        Assert.Equal(ScheduleCalculationStage.ReadingWorkbook, progressItem.Stage);
+    }
+
+    private sealed class RecordingReader(
+        ScheduleInput input,
+        string key = "basic-read",
+        Action? onRead = null) : IScheduleInputLoaderStrategy
     {
         public string Key => key;
         public string DisplayName => "Test reader";
@@ -102,6 +129,7 @@ public class ScheduleCalculationServiceTests
         {
             ReadPath = filePath;
             Options = readerOptions;
+            onRead?.Invoke();
             return input;
         }
     }
