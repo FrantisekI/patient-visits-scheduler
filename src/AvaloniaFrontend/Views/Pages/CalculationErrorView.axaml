@@ -60,14 +60,19 @@
                        TextWrapping="Wrap" />
         </Border>
 
-        <Button Click="ReturnToFileSelectionButton_OnClick"
-                Content="{Binding L[ReturnToFileSelection]}"
+        <Button Width="560"
+                Height="52"
+                Click="StartOverButton_OnClick"
+                Content="{Binding L[StartOver]}"
                 Background="{DynamicResource PrimaryActionBrush}"
                 Foreground="White"
                 BorderThickness="0"
                 CornerRadius="7"
-                Padding="22,12"
                 Margin="0,18,0,0"
-                HorizontalAlignment="Center" />
+                HorizontalAlignment="Center"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                FontSize="18"
+                FontWeight="SemiBold" />
     </StackPanel>
 </UserControl>

@@ -10,7 +10,7 @@ public partial class CalculationErrorView : UserControl
         InitializeComponent();
     }
 
-    private void ReturnToFileSelectionButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void StartOverButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (TopLevel.GetTopLevel(this)?.DataContext is MainViewModel mainViewModel)
         {

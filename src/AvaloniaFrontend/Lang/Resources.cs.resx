@@ -120,6 +120,9 @@
   <data name="ReturnToFileSelection" xml:space="preserve">
     <value>Vybrat jiný soubor</value>
   </data>
+  <data name="StartOver" xml:space="preserve">
+    <value>Začít znovu</value>
+  </data>
   <data name="CalculationFailed" xml:space="preserve">
     <value>Nepodařilo se vypočítat harmonogram</value>
   </data>

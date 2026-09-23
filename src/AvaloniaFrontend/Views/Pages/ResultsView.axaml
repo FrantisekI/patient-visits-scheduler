@@ -158,15 +158,19 @@
             </Button>
         </StackPanel>
 
-        <Button IsVisible="{Binding !IsFeasible}"
-                Click="ReturnToFileSelectionButton_OnClick"
-                Content="{Binding L[ReturnToFileSelection]}"
+        <Button Width="556"
+                Height="52"
+                Click="StartOverButton_OnClick"
+                Content="{Binding L[StartOver]}"
                 Background="{DynamicResource PrimaryActionBrush}"
                 Foreground="White"
                 BorderThickness="0"
                 CornerRadius="7"
-                Padding="22,12"
-                Margin="0,72,0,0"
-                HorizontalAlignment="Center" />
+                Margin="0,-8,0,0"
+                HorizontalAlignment="Center"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                FontSize="18"
+                FontWeight="SemiBold" />
     </StackPanel>
 </UserControl>
