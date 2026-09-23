@@ -36,7 +36,8 @@ public class ScheduleCalculationService
         string workbookPath,
         IProgress<ScheduleCalculationProgress>? progress = null,
         CancellationToken cancellationToken = default,
-        string readerStrategyKey = "basic-read")
+        string readerStrategyKey = "basic-read",
+        string solverStrategyKey = "basic-nurse-patient-solver")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -57,7 +58,7 @@ public class ScheduleCalculationService
             ScheduleCalculationStage.Solving,
             "Solving schedule…"));
 
-        return satRunner.Run(scheduleInput, cancellationToken);
+        return satRunner.Run(scheduleInput, cancellationToken, solverStrategyKey);
     }
 
 }

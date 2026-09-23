@@ -8,7 +8,6 @@ using AvaloniaFrontend.Localization;
 using AvaloniaFrontend.ViewModels;
 using AvaloniaFrontend.ViewModels.Pages;
 using AvaloniaFrontend.Views;
-using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.UiInterface;
 
 namespace AvaloniaFrontend.Views.Pages;
@@ -27,7 +26,7 @@ public partial class UploadView : UserControl
 
     private void DropSurface_OnDragEnter(object? sender, DragEventArgs e)
     {
-        if (sender is Border border && GetDroppedWorkbookPath(e) is not null)
+        if (sender is Border border && GetDroppedInputPath(e) is not null)
         {
             border.Classes.Add("drag-over");
         }
@@ -43,7 +42,7 @@ public partial class UploadView : UserControl
 
     private void DropSurface_OnDragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = GetDroppedWorkbookPath(e) is not null
+        e.DragEffects = GetDroppedInputPath(e) is not null
             ? DragDropEffects.Copy
             : DragDropEffects.None;
     }
@@ -55,7 +54,7 @@ public partial class UploadView : UserControl
             border.Classes.Remove("drag-over");
         }
 
-        if (GetDroppedWorkbookPath(e) is { } filePath)
+        if (GetDroppedInputPath(e) is { } filePath)
         {
             SelectFile(filePath);
         }
@@ -81,6 +80,17 @@ public partial class UploadView : UserControl
         }
 
         var filePath = uploadViewModel.SelectedFilePath;
+        if (!mainViewModel.IsSupportedBySelectedInputStrategy(filePath) ||
+            mainViewModel.SelectedInputStrategy is not { } inputStrategy ||
+            mainViewModel.SelectedSolvingStrategy is not { } solvingStrategy)
+        {
+            return;
+        }
+
+        // Capture the selected strategies before the background work begins. Changing
+        // a setting while this calculation is running therefore affects only the next run.
+        var inputStrategyKey = inputStrategy.Key;
+        var solvingStrategyKey = solvingStrategy.Key;
         var calculationCancellation = mainViewModel.StartCalculation();
         
         mainViewModel.ShowSolverRunning();
@@ -90,7 +100,11 @@ public partial class UploadView : UserControl
             IProgress<ScheduleCalculationProgress> progress = new Progress<ScheduleCalculationProgress>();
             var result = await Task.Run(
                 () => new ScheduleCalculationService().Calculate(
-                    filePath, progress, calculationCancellation.Token));
+                    filePath,
+                    progress,
+                    calculationCancellation.Token,
+                    inputStrategyKey,
+                    solvingStrategyKey));
 
             if (!calculationCancellation.IsCancellationRequested)
             {
@@ -113,7 +127,7 @@ public partial class UploadView : UserControl
 
 
 
-    private static string? GetDroppedWorkbookPath(DragEventArgs e)
+    private string? GetDroppedInputPath(DragEventArgs e)
     {
         var file = e.DataTransfer.TryGetFiles()?.FirstOrDefault();
         if (file is null)
@@ -122,6 +136,9 @@ public partial class UploadView : UserControl
         }
 
         var path = file.Path.LocalPath;
-        return ExcelFileTypes.IsSupported(path) ? path : null;
+        return TopLevel.GetTopLevel(this)?.DataContext is MainViewModel mainViewModel &&
+               mainViewModel.IsSupportedBySelectedInputStrategy(path)
+            ? path
+            : null;
     }
 }

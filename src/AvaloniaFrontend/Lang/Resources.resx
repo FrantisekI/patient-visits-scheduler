@@ -27,6 +27,33 @@
   <data name="AdvancedSettings" xml:space="preserve">
     <value>Advanced settings and strategies</value>
   </data>
+  <data name="StrategySettings" xml:space="preserve">
+    <value>Strategy settings</value>
+  </data>
+  <data name="StrategySettingsSessionHint" xml:space="preserve">
+    <value>Choices apply for this app run only.</value>
+  </data>
+  <data name="CloseSettings" xml:space="preserve">
+    <value>Close settings</value>
+  </data>
+  <data name="InputStrategy" xml:space="preserve">
+    <value>Input</value>
+  </data>
+  <data name="OutputStrategy" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="SolvingStrategy" xml:space="preserve">
+    <value>Solving</value>
+  </data>
+  <data name="InputStrategyHint" xml:space="preserve">
+    <value>Choose how requirement data is read. This choice is captured when calculation starts.</value>
+  </data>
+  <data name="OutputStrategyHint" xml:space="preserve">
+    <value>Choose how the completed schedule is exported. You can change it while solving or on the results page.</value>
+  </data>
+  <data name="SolvingStrategyHint" xml:space="preserve">
+    <value>Choose how the schedule is solved. A change during a calculation applies to the next run.</value>
+  </data>
   <data name="UploadHeading" xml:space="preserve">
     <value>Drop your weekly requirements file here</value>
   </data>
@@ -34,13 +61,16 @@
     <value>Excel workbook (.xlsx)</value>
   </data>
   <data name="BrowseFile" xml:space="preserve">
-    <value>Browse Excel file…</value>
+    <value>Browse file…</value>
   </data>
   <data name="FilePickerTitle" xml:space="preserve">
     <value>Select the requirements workbook</value>
   </data>
   <data name="ExcelWorkbooks" xml:space="preserve">
     <value>Excel workbooks</value>
+  </data>
+  <data name="RequirementsFiles" xml:space="preserve">
+    <value>Requirements files</value>
   </data>
   <data name="SelectedFile" xml:space="preserve">
     <value>Selected file</value>

@@ -7,29 +7,146 @@
              x:Class="AvaloniaFrontend.FooterView"
              x:DataType="vm:MainViewModel">
 
-    <Border BorderBrush="{DynamicResource FooterBorderBrush}"
-            BorderThickness="0,1,0,0"
-            Background="{DynamicResource AppBackgroundBrush}"
-            Padding="24,10">
-        <Grid ColumnDefinitions="*, Auto">
+    <Grid>
+        <Border BorderBrush="{DynamicResource FooterBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Background="{DynamicResource AppBackgroundBrush}"
+                Padding="24,10">
+            <Grid ColumnDefinitions="*, Auto">
 
-            <!-- Expandable Advanced Options Button -->
-            <Button Grid.Column="0"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="0"
-                    Cursor="Hand">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="⚙" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" />
-                    <TextBlock Text="{Binding L[AdvancedSettings]}"
-                               FontSize="12"
-                               Foreground="{DynamicResource SecondaryTextBrush}" />
-                    <TextBlock Text="⌵"
-                               FontSize="12"
-                               Foreground="{DynamicResource SecondaryTextBrush}" />
-                </StackPanel>
-            </Button>
-        </Grid>
-    </Border>
+                <!-- Opens the panel without reserving any page layout space. -->
+                <Button x:Name="StrategySettingsButton"
+                        Grid.Column="0"
+                        Command="{Binding ToggleSettingsCommand}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        Cursor="Hand">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="⚙" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock Text="{Binding L[AdvancedSettings]}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock Text="{Binding SettingsToggleGlyph}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- A Popup is rendered above the window content, rather than as a footer child. -->
+        <Popup IsOpen="{Binding IsSettingsOpen}"
+               PlacementTarget="{Binding #StrategySettingsButton}"
+               Placement="TopEdgeAlignedLeft"
+               VerticalOffset="-8">
+            <Border
+                Width="590"
+                MaxHeight="330"
+                Padding="18,14"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="#CBD5E1"
+                BorderThickness="1"
+                CornerRadius="10"
+                BoxShadow="0 8 24 0 #18000000">
+            <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding L[StrategySettings]}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                        <TextBlock Text="{Binding L[StrategySettingsSessionHint]}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Command="{Binding ToggleSettingsCommand}"
+                            Content="×"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            FontSize="18"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ToolTip.Tip="{Binding L[CloseSettings]}" />
+                </Grid>
+
+                <TabControl Grid.Row="1"
+                            SelectedIndex="{Binding SelectedSettingsTabIndex, Mode=TwoWay}">
+                    <TabItem Header="{Binding L[InputStrategy]}">
+                        <StackPanel Spacing="8" Margin="4,10,4,2">
+                            <TextBlock Text="{Binding L[InputStrategyHint]}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <ListBox ItemsSource="{Binding InputStrategies}"
+                                     SelectedItem="{Binding SelectedInputStrategy, Mode=TwoWay}"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Padding="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StrategyOption">
+                                        <RadioButton GroupName="InputStrategies"
+                                                     Content="{Binding DisplayName}"
+                                                     IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=TwoWay}"
+                                                     Padding="4" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="{Binding L[SolvingStrategy]}">
+                        <StackPanel Spacing="8" Margin="4,10,4,2">
+                            <TextBlock Text="{Binding L[SolvingStrategyHint]}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <ListBox ItemsSource="{Binding SolvingStrategies}"
+                                     SelectedItem="{Binding SelectedSolvingStrategy, Mode=TwoWay}"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Padding="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StrategyOption">
+                                        <RadioButton GroupName="SolvingStrategies"
+                                                     Content="{Binding DisplayName}"
+                                                     IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=TwoWay}"
+                                                     Padding="4" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="{Binding L[OutputStrategy]}">
+                        <StackPanel Spacing="8" Margin="4,10,4,2">
+                            <TextBlock Text="{Binding L[OutputStrategyHint]}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <ListBox ItemsSource="{Binding OutputStrategies}"
+                                     SelectedItem="{Binding SelectedOutputStrategy, Mode=TwoWay}"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Padding="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StrategyOption">
+                                        <RadioButton GroupName="OutputStrategies"
+                                                     Content="{Binding DisplayName}"
+                                                     IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=TwoWay}"
+                                                     Padding="4" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+            </Border>
+        </Popup>
+    </Grid>
 
 </UserControl>
