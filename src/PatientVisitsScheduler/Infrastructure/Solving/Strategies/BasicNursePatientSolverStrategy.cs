@@ -218,7 +218,7 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
                 {
                     var key = (day, nurse.Id, patient.Id);
                     var isAssignedVar = isAssigned[key];
-                    var durationVar = model.NewIntVar(0, AppData.NormalWorkingTimePerDay.ToSlot(), $"dur_d{day}_n{nurse.Id}_p{patient.Id}");
+                    var durationVar = model.NewIntVar(0, AppData.DayLength.ToSlot(), $"dur_d{day}_n{nurse.Id}_p{patient.Id}");
 
                     int totalSlots = patient.MinVisitsTimePerWeek.ToSlot();
                     int baseDurationSlots = totalSlots / patient.MinVisitsCount;
