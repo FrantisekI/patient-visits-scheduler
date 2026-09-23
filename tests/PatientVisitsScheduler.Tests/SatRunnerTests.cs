@@ -20,6 +20,32 @@ public class SatRunnerTests
     }
 
     [Fact]
+    public void SatRunner_NonDivisibleWeeklyRequirement_SchedulesTheFullRequiredDuration()
+    {
+        var patient = new PatientRequirements("Patient", Time.FromMinutes(120), 3);
+        var input = new ScheduleInput
+        {
+            Nurses = [new NurseRequirements("Nurse", Time.FromHours(40))],
+            Patients = [patient]
+        };
+
+        var result = new SatRunner().Run(input);
+
+        Assert.True(result.IsFeasible);
+        Assert.Empty(result.Issues);
+        Assert.Equal(patient.MinVisitsCount, result.Visits.Count);
+        Assert.Equal(
+            patient.MinVisitsTimePerWeek,
+            result.Visits.Aggregate(Time.FromMinutes(0), (total, visit) => total + visit.Duration));
+        Assert.Equal(
+            [30, 30, 60],
+            result.Visits
+                .Select(visit => visit.Duration.TotalMinutes)
+                .OrderBy(duration => duration)
+                .ToArray());
+    }
+
+    [Fact]
     public void SatRunner_FullySatisfiableScenario_ReturnsAValidCompleteSchedule()
     {
         var nurses = new List<NurseRequirements>
