@@ -74,6 +74,37 @@ public class SatRunnerTests
     }
 
     [Fact]
+    public void SatRunner_NurseAvailableOnlyOnMonday_UsesMondayAndLeavesTravelTimeBetweenVisits()
+    {
+        var nurses = new List<NurseRequirements>
+        {
+            new("Monday nurse", Time.FromHours(8), [true, false, false, false, false])
+        };
+        var patients = new List<PatientRequirements>
+        {
+            new("Patient A", Time.FromHours(1), 1),
+            new("Patient B", Time.FromHours(1), 1)
+        };
+
+        var result = new SatRunner().Run(new ScheduleInput { Nurses = nurses, Patients = patients });
+
+        Assert.True(result.IsFeasible);
+        Assert.Empty(result.Issues);
+        Assert.Equal(2, result.Visits.Count);
+        Assert.All(result.Visits, visit =>
+        {
+            Assert.Equal(nurses[0].Id, visit.Nurse.Id);
+            Assert.Equal(0, visit.Day);
+            Assert.True(visit.Nurse.AvailableDays[visit.Day]);
+        });
+
+        var orderedVisits = result.Visits.OrderBy(visit => visit.StartTime).ToList();
+        Assert.True(
+            orderedVisits[0].EndTime + AppData.MovingTimeDuration <= orderedVisits[1].StartTime,
+            "Two Monday visits assigned to one nurse must include the travel-time gap.");
+    }
+
+    [Fact]
     public void SatRunner_MoreVisitsThanDays_ReturnsFeasibleScheduleWithPatientShortfall()
     {
         // Require 6 visits in a 5-workday week (at most 1 visit per day is allowed)
