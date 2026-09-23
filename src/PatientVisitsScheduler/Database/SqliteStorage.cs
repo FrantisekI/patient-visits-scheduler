@@ -196,10 +196,14 @@ internal sealed class SqliteStorage : IScheduleStore
             if (!reader.IsDBNull(3))
             {
                 int day = reader.GetInt32(3);
-                if (day >= 0 && day < AppData.WorkDaysPerWeek)
+                if (day < 0 || day >= AppData.WorkDaysPerWeek)
                 {
-                    nurseData.AvailableDays[day] = true;
+                    throw new InvalidDataException(
+                        $"Nurse availability has invalid day '{day}'. " +
+                        $"Expected a workday from 0 to {AppData.WorkDaysPerWeek - 1}.");
                 }
+
+                nurseData.AvailableDays[day] = true;
             }
         }
 
@@ -292,6 +296,14 @@ internal sealed class SqliteStorage : IScheduleStore
     public void ReplaceSchedule(ScheduleResult schedule)
     {
         ArgumentNullException.ThrowIfNull(schedule);
+        foreach (var visit in schedule.Visits)
+        {
+            if (GetVisitValidationError(visit.Day, visit.StartTime.TotalMinutes, visit.Duration.TotalMinutes)
+                is { } error)
+            {
+                throw new ArgumentException($"Invalid scheduled visit for export: {error}", nameof(schedule));
+            }
+        }
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -358,26 +370,9 @@ internal sealed class SqliteStorage : IScheduleStore
             int startMinutes = reader.GetInt32(3);
             int durationMinutes = reader.GetInt32(4);
 
-            if (day < 0 || day >= AppData.WorkDaysPerWeek)
+            if (GetVisitValidationError(day, startMinutes, durationMinutes) is { } error)
             {
-                throw new InvalidDataException(
-                    $"Scheduled visit has invalid day '{day}'. " +
-                    $"Expected a workday from 0 to {AppData.WorkDaysPerWeek - 1}.");
-            }
-
-            if (durationMinutes <= 0)
-            {
-                throw new InvalidDataException(
-                    $"Scheduled visit has invalid duration '{durationMinutes}' minutes. " +
-                    "Duration must be positive.");
-            }
-
-            if (startMinutes < AppData.MinWorkDayStart.TotalMinutes ||
-                (long)startMinutes + durationMinutes > AppData.MaxWorkDayEnd.TotalMinutes)
-            {
-                throw new InvalidDataException(
-                    $"Scheduled visit from {startMinutes} to {(long)startMinutes + durationMinutes} minutes " +
-                    "falls outside the permitted workday.");
+                throw new InvalidDataException($"Stored scheduled visit is invalid: {error}");
             }
 
             if (!nurses.TryGetValue(nurseId, out var nurse))
@@ -409,5 +404,32 @@ internal sealed class SqliteStorage : IScheduleStore
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA foreign_keys = ON;";
         command.ExecuteNonQuery();
+    }
+
+    private static string? GetVisitValidationError(int day, int startMinutes, int durationMinutes)
+    {
+        if (day < 0 || day >= AppData.WorkDaysPerWeek)
+        {
+            return $"day '{day}' is outside the workweek (0 to {AppData.WorkDaysPerWeek - 1})";
+        }
+
+        if (durationMinutes <= 0)
+        {
+            return $"duration '{durationMinutes}' minutes is not positive";
+        }
+
+        if (startMinutes % AppData.TimeQuantile != 0 ||
+            durationMinutes % AppData.TimeQuantile != 0)
+        {
+            return $"start time and duration must align to the {AppData.TimeQuantile}-minute quantile";
+        }
+
+        if (startMinutes < AppData.MinWorkDayStart.TotalMinutes ||
+            (long)startMinutes + durationMinutes > AppData.MaxWorkDayEnd.TotalMinutes)
+        {
+            return $"time range {startMinutes}–{(long)startMinutes + durationMinutes} falls outside the permitted workday";
+        }
+
+        return null;
     }
 }

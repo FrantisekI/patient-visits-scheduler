@@ -107,7 +107,7 @@ public sealed class SqliteManagerTests : IDisposable
             [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
 
         var (nurses, patients) = manager.ReadInput();
-        var visit = new ScheduledVisit(0, nurses[0], patients[0], Time.FromMinutes(30), Time.FromMinutes(60));
+        var visit = new ScheduledVisit(0, nurses[0], patients[0], Time.FromMinutes(420), Time.FromMinutes(60));
 
         manager.ExportSchedule(new ScheduleResult(true, [visit], []));
         manager.ExportSchedule(new ScheduleResult(true, [], []));
@@ -307,6 +307,90 @@ public sealed class SqliteManagerTests : IDisposable
         var exception = Assert.Throws<InvalidDataException>(() => manager.ReadSchedule());
 
         Assert.Contains("workday", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ReadSchedule_WhenStoredVisitTimeIsNotQuantileAligned_ReportsCorruptDatabase()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true])],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
+        var (nurses, patients) = manager.ReadInput();
+
+        using (var connection = new SqliteConnection($"Data Source={_databasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                INSERT INTO scheduled_visits (day, nurse_id, patient_id, start_minutes, duration_minutes)
+                VALUES (0, $nurseId, $patientId, 421, 60);";
+            command.Parameters.AddWithValue("$nurseId", nurses[0].Id.Value);
+            command.Parameters.AddWithValue("$patientId", patients[0].Id.Value);
+            command.ExecuteNonQuery();
+        }
+
+        var exception = Assert.Throws<InvalidDataException>(() => manager.ReadSchedule());
+
+        Assert.Contains("quantile", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ReadInput_WhenStoredAvailabilityHasInvalidWorkday_ReportsCorruptDatabase()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true])],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
+        var (nurses, _) = manager.ReadInput();
+
+        using (var connection = new SqliteConnection($"Data Source={_databasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                INSERT INTO nurse_availabilities (nurse_id, day_of_week)
+                VALUES ($nurseId, 5);";
+            command.Parameters.AddWithValue("$nurseId", nurses[0].Id.Value);
+            command.ExecuteNonQuery();
+        }
+
+        var exception = Assert.Throws<InvalidDataException>(() => manager.ReadInput());
+
+        Assert.Contains("availability", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ExportSchedule_WithInvalidVisitValues_RejectsTheReplacementAndKeepsTheOldSchedule()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true])],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
+        var (nurses, patients) = manager.ReadInput();
+        var existingVisit = new ScheduledVisit(
+            0, nurses[0], patients[0], Time.FromMinutes(420), Time.FromMinutes(60));
+        manager.ExportSchedule(new ScheduleResult(true, [existingVisit], []));
+
+        var invalidVisits = new[]
+        {
+            new ScheduledVisit(5, nurses[0], patients[0], Time.FromMinutes(420), Time.FromMinutes(60)),
+            new ScheduledVisit(0, nurses[0], patients[0], Time.FromMinutes(420), Time.FromMinutes(0)),
+            new ScheduledVisit(0, nurses[0], patients[0], Time.FromMinutes(1050), Time.FromMinutes(60))
+        };
+
+        foreach (var invalidVisit in invalidVisits)
+        {
+            var exception = Assert.Throws<ArgumentException>(() =>
+                manager.ExportSchedule(new ScheduleResult(true, [invalidVisit], [])));
+            Assert.Contains("Invalid scheduled visit", exception.Message);
+
+            var remainingVisit = Assert.Single(manager.ReadSchedule());
+            AssertVisit(remainingVisit, 0, "Ada", "Ben", 420, 60);
+        }
     }
 
     private static void AssertVisit(
