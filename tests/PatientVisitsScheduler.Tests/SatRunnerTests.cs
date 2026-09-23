@@ -20,7 +20,7 @@ public class SatRunnerTests
     }
 
     [Fact]
-    public void SatRunner_FeasibleScenario_ReturnsOptimalOrFeasible()
+    public void SatRunner_FullySatisfiableScenario_ReturnsAValidCompleteSchedule()
     {
         var nurses = new List<NurseRequirements>
         {
@@ -38,6 +38,39 @@ public class SatRunnerTests
         var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
 
         Assert.True(status.IsFeasible);
+        Assert.Empty(status.Issues);
+        Assert.Equal(patients.Sum(patient => patient.MinVisitsCount), status.Visits.Count);
+
+        Assert.All(status.Visits, visit =>
+        {
+            Assert.Contains(visit.Nurse, nurses);
+            Assert.Contains(visit.Patient, patients);
+            Assert.InRange(visit.Day, 0, AppData.WorkDaysPerWeek - 1);
+            Assert.True(visit.Nurse.AvailableDays[visit.Day]);
+            Assert.True(visit.StartTime >= AppData.MinWorkDayStart);
+            Assert.True(visit.EndTime <= AppData.MaxWorkDayEnd);
+            Assert.Equal(visit.Patient.GetOneVisitDuration(), visit.Duration);
+        });
+
+        foreach (var patient in patients)
+        {
+            var patientVisits = status.Visits.Where(visit => visit.Patient.Id == patient.Id).ToList();
+            Assert.Equal(patient.MinVisitsCount, patientVisits.Count);
+            Assert.Equal(patientVisits.Count, patientVisits.Select(visit => visit.Day).Distinct().Count());
+        }
+
+        foreach (var dailyVisits in status.Visits.GroupBy(visit => (visit.Nurse.Id, visit.Day)))
+        {
+            var orderedVisits = dailyVisits.OrderBy(visit => visit.StartTime).ToList();
+            for (var index = 1; index < orderedVisits.Count; index++)
+            {
+                var previous = orderedVisits[index - 1];
+                var current = orderedVisits[index];
+                Assert.True(
+                    previous.EndTime + AppData.MovingTimeDuration <= current.StartTime,
+                    "Visits for the same nurse must not overlap and must include travel time.");
+            }
+        }
     }
 
     [Fact]
