@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using AvaloniaFrontend.ViewModels;
 using AvaloniaFrontend.ViewModels.Pages;
-using PatientVisitsScheduler.Excel;
+using PatientVisitsScheduler.Infrastructure.FileManagement;
 
 namespace AvaloniaFrontend.Views.Pages;
 
@@ -52,7 +52,7 @@ public partial class ResultsView : UserControl
         }
 
         await ExportAsync(
-            () => new ExcelManager(file.Path.LocalPath).CreateWorkbookWithSchedule(
+            () => new ScheduleFileManager(file.Path.LocalPath).CreateFileWithSchedule(
                 viewModel.Result,
                 viewModel.ExportStrategyKey));
     }
@@ -65,7 +65,7 @@ public partial class ResultsView : UserControl
         }
 
         await ExportAsync(
-            () => new ExcelManager(viewModel.SourceWorkbookPath).ExportSchedule(
+            () => new ScheduleFileManager(viewModel.SourceWorkbookPath).ExportSchedule(
                 viewModel.Result,
                 viewModel.ExportStrategyKey));
     }

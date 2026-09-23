@@ -1,13 +1,12 @@
 using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Database.Strategies;
-using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.Infrastructure.Exporting;
 using PatientVisitsScheduler.Infrastructure.FileReading;
 
 namespace PatientVisitsScheduler.Database;
 
 /// <summary>
-/// SQLite counterpart to <c>ExcelManager</c>. Its public read/write calls keep the
+/// SQLite counterpart to <c>ScheduleFileManager</c>. Its public read/write calls keep the
 /// solver input and output workflow independent of the storage format.
 /// </summary>
 public sealed class SqliteManager

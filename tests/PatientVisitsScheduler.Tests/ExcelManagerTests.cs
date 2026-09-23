@@ -1,14 +1,16 @@
 using ClosedXML.Excel;
 using PatientVisitsScheduler.Data;
-using PatientVisitsScheduler.Excel;
+using PatientVisitsScheduler.Database;
 using PatientVisitsScheduler.Infrastructure.Exporting;
 using PatientVisitsScheduler.Infrastructure.FileReading;
+using PatientVisitsScheduler.Infrastructure.FileManagement;
 
 namespace PatientVisitsScheduler.Tests;
 
-public sealed class ExcelManagerTests : IDisposable
+public sealed class ScheduleFileManagerTests : IDisposable
 {
     private readonly string _workbookPath = Path.Combine(Path.GetTempPath(), $"scheduler-{Guid.NewGuid():N}.xlsx");
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"scheduler-{Guid.NewGuid():N}.sqlite");
 
     [Fact]
     public void ReadInput_DelegatesPathAndSheetNameToTheSelectedReader()
@@ -17,7 +19,7 @@ public sealed class ExcelManagerTests : IDisposable
         var reader = new RecordingReader(expectedInput);
         var loaders = new LoaderStrategyRegistry();
         loaders.Replace(reader);
-        var manager = new ExcelManager(_workbookPath, registryRegistry: loaders);
+        var manager = new ScheduleFileManager(_workbookPath, loaderRegistry: loaders);
 
         var (nurses, patients) = manager.ReadInput("Requirements");
 
@@ -28,7 +30,7 @@ public sealed class ExcelManagerTests : IDisposable
     }
 
     [Fact]
-    public void ExportSchedule_UsesTheFirstAvailableScheduleSheetName()
+    public void ExportSchedule_DelegatesTheRequestedSheetNameToTheStrategy()
     {
         using (var workbook = new XLWorkbook())
         {
@@ -38,7 +40,7 @@ public sealed class ExcelManagerTests : IDisposable
         }
 
         var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx");
-        var manager = new ExcelManager(_workbookPath, CreateExportRegistry(strategy));
+        var manager = new ScheduleFileManager(_workbookPath, exportRegistry: CreateExportRegistry(strategy));
         var schedule = new ScheduleResult(true, [], []);
         var options = new ExportOptions(new DateOnly(2026, 1, 5), "Schedule");
 
@@ -47,14 +49,14 @@ public sealed class ExcelManagerTests : IDisposable
         Assert.Equal(_workbookPath, strategy.EditPath);
         Assert.Same(schedule, strategy.EditedSchedule);
         Assert.Equal(new DateOnly(2026, 1, 5), strategy.EditOptions?.WeekStartDate);
-        Assert.Equal("Schedule (3)", strategy.EditOptions?.SheetName);
+        Assert.Equal("Schedule", strategy.EditOptions?.SheetName);
     }
 
     [Fact]
     public void ExportSchedule_WithUnsupportedExtension_ThrowsBeforeCallingStrategy()
     {
         var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx");
-        var manager = new ExcelManager("requirements.csv", CreateExportRegistry(strategy));
+        var manager = new ScheduleFileManager("requirements.csv", exportRegistry: CreateExportRegistry(strategy));
 
         var exception = Assert.Throws<NotSupportedException>(() =>
             manager.ExportSchedule(new ScheduleResult(true, [], [])));
@@ -67,7 +69,7 @@ public sealed class ExcelManagerTests : IDisposable
     public void ExportSchedule_WithMissingWorkbook_ThrowsFileNotFoundException()
     {
         var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx");
-        var manager = new ExcelManager(_workbookPath, CreateExportRegistry(strategy));
+        var manager = new ScheduleFileManager(_workbookPath, exportRegistry: CreateExportRegistry(strategy));
 
         var exception = Assert.Throws<FileNotFoundException>(() =>
             manager.ExportSchedule(new ScheduleResult(true, [], [])));
@@ -77,14 +79,14 @@ public sealed class ExcelManagerTests : IDisposable
     }
 
     [Fact]
-    public void CreateWorkbookWithSchedule_DelegatesScheduleAndOptionsToStrategy()
+    public void CreateFileWithSchedule_DelegatesScheduleAndOptionsToStrategy()
     {
         var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx");
-        var manager = new ExcelManager(_workbookPath, CreateExportRegistry(strategy));
+        var manager = new ScheduleFileManager(_workbookPath, exportRegistry: CreateExportRegistry(strategy));
         var schedule = new ScheduleResult(true, [], []);
         var options = new ExportOptions(new DateOnly(2026, 2, 2), "Downloaded schedule");
 
-        manager.CreateWorkbookWithSchedule(schedule, options: options);
+        manager.CreateFileWithSchedule(schedule, options: options);
 
         Assert.Equal(_workbookPath, strategy.CreatePath);
         Assert.Same(schedule, strategy.CreatedSchedule);
@@ -92,13 +94,13 @@ public sealed class ExcelManagerTests : IDisposable
     }
 
     [Fact]
-    public void CreateWorkbookWithSchedule_WhenStrategyCannotCreate_ThrowsWithoutCallingIt()
+    public void CreateFileWithSchedule_WhenStrategyCannotCreate_ThrowsWithoutCallingIt()
     {
         var strategy = new RecordingExportStrategy([".xlsx"], null);
-        var manager = new ExcelManager(_workbookPath, CreateExportRegistry(strategy));
+        var manager = new ScheduleFileManager(_workbookPath, exportRegistry: CreateExportRegistry(strategy));
 
         var exception = Assert.Throws<NotSupportedException>(() =>
-            manager.CreateWorkbookWithSchedule(new ScheduleResult(true, [], [])));
+        manager.CreateFileWithSchedule(new ScheduleResult(true, [], [])));
 
         Assert.Contains("cannot create", exception.Message);
         Assert.Null(strategy.CreatePath);
@@ -111,9 +113,31 @@ public sealed class ExcelManagerTests : IDisposable
     public void CanEdit_UsesTheStrategyExtensionsCaseInsensitively(string path, bool expected)
     {
         var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx");
-        var manager = new ExcelManager(path, CreateExportRegistry(strategy));
+        var manager = new ScheduleFileManager(path, exportRegistry: CreateExportRegistry(strategy));
 
         Assert.Equal(expected, manager.CanEdit());
+    }
+
+    [Fact]
+    public void ExportSchedule_WithSqliteStrategy_WritesToTheSelectedDatabase()
+    {
+        var database = new SqliteManager(_databasePath);
+        database.InitializeDatabase();
+        database.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true])],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
+        var (nurses, patients) = database.ReadInput();
+        var schedule = new ScheduleResult(
+            true,
+            [new ScheduledVisit(0, nurses[0], patients[0], Time.FromMinutes(420), Time.FromMinutes(60))],
+            []);
+        var manager = new ScheduleFileManager(_databasePath);
+
+        Assert.True(manager.CanEdit("sqlite-write"));
+
+        manager.ExportSchedule(schedule, "sqlite-write");
+
+        Assert.Single(database.ReadSchedule());
     }
 
     private static ExportStrategyRegistry CreateExportRegistry(RecordingExportStrategy strategy)
@@ -128,6 +152,11 @@ public sealed class ExcelManagerTests : IDisposable
         if (File.Exists(_workbookPath))
         {
             File.Delete(_workbookPath);
+        }
+
+        if (File.Exists(_databasePath))
+        {
+            File.Delete(_databasePath);
         }
     }
 

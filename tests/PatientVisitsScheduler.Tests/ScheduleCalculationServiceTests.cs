@@ -1,5 +1,5 @@
 using PatientVisitsScheduler.Data;
-using PatientVisitsScheduler.Excel;
+using PatientVisitsScheduler.Infrastructure.FileManagement;
 using PatientVisitsScheduler.Infrastructure.FileReading;
 using PatientVisitsScheduler.Infrastructure.Solving;
 using PatientVisitsScheduler.Sat;
@@ -35,7 +35,7 @@ public class ScheduleCalculationServiceTests
         var reader = new RecordingReader(input);
         var loaderRegistry = new LoaderStrategyRegistry();
         loaderRegistry.Replace(reader);
-        var manager = new ExcelManager("input-from-test.xlsx", registryRegistry: loaderRegistry);
+        var manager = new ScheduleFileManager("input-from-test.xlsx", loaderRegistry: loaderRegistry);
 
         manager.ReadInput("Nurses");
 

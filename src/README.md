@@ -27,7 +27,6 @@ but mainly refer to comments in `<exception>` XML doc tags in code:
 
 | Exception type | Location | Description |
 | --- | --- | --- |
-| `FileNotFoundException` | `ExcelReader.ReadFile`, `ExcelManager.ExportSchedule` | Thrown when the target Excel file path does not exist on disk |
+| `FileNotFoundException` | `ExcelReader.ReadFile`, `ScheduleFileManager.ExportSchedule` | Thrown when the target Excel file path does not exist on disk |
 | `InvalidDataException` | `ExcelReader.ReadFile` | Thrown when workbook has no sheets or row/column structure cannot be parsed |
-| `IOException` | `ExcelReader.ReadFile`, `ExcelManager.ExportSchedule` | Thrown when file access or write fails (e.g., file locked or permission error) |
-
+| `IOException` | `ExcelReader.ReadFile`, `ScheduleFileManager.ExportSchedule` | Thrown when file access or write fails (e.g., file locked or permission error) |

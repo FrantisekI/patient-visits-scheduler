@@ -1,4 +1,4 @@
-namespace PatientVisitsScheduler.Excel;
+namespace PatientVisitsScheduler.Infrastructure.Exporting;
 
 /// <summary>
 /// Options passed to an Excel export strategy.

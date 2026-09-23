@@ -1,7 +1,7 @@
 using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Database;
 using PatientVisitsScheduler.Database.Strategies;
-using PatientVisitsScheduler.Excel;
+using PatientVisitsScheduler.Infrastructure.Exporting;
 
 namespace PatientVisitsScheduler.Tests;
 

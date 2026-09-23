@@ -69,22 +69,29 @@ public class BasicDumpExportStrategy : IScheduleExportStrategy
         }
 
         using var workbook = new XLWorkbook(path);
-        IXLWorksheet worksheet;
-        if (workbook.TryGetWorksheet(options.SheetName, out var existingSheet))
-        {
-            // Clear all contents, formatting, conditional formats, and data validations
-            // while keeping the sheet ID and position intact
-            existingSheet.Clear(XLClearOptions.All);
-            worksheet = existingSheet;
-        }
-        else
-        {
-            worksheet = workbook.Worksheets.Add(options.SheetName);
-        }
+        var sheetName = GetAvailableWorksheetName(workbook, options.SheetName);
+        var worksheet = workbook.Worksheets.Add(sheetName);
         
         WriteWorksheet(worksheet, schedule, options);
 
         workbook.Save();
+    }
+
+    private static string GetAvailableWorksheetName(XLWorkbook workbook, string preferredName)
+    {
+        if (!workbook.TryGetWorksheet(preferredName, out _))
+        {
+            return preferredName;
+        }
+
+        for (var suffix = 2; ; suffix++)
+        {
+            var candidate = $"{preferredName} ({suffix})";
+            if (!workbook.TryGetWorksheet(candidate, out _))
+            {
+                return candidate;
+            }
+        }
     }
 
     public void CreateNew(string path, ScheduleResult schedule, ExportOptions options)

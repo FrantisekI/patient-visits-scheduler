@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using PatientVisitsScheduler.Data;
-using PatientVisitsScheduler.Excel;
+using PatientVisitsScheduler.Infrastructure.FileManagement;
 using PatientVisitsScheduler.Sat;
 
 namespace PatientVisitsScheduler;
@@ -17,7 +17,7 @@ class Program
             excelPath = "/home/zapotocf/Downloads/nurses_table.xlsx";
         }
 
-        var manager = new ExcelManager(excelPath);
+        var manager = new ScheduleFileManager(excelPath);
         var constraints = manager.ReadInput();
         var (nurseRequirementsList, patientRequirementsList) = (constraints.Nurses, constraints.Patients);
 

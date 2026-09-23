@@ -1,6 +1,6 @@
 using ClosedXML.Excel;
 using PatientVisitsScheduler.Data;
-using PatientVisitsScheduler.Excel;
+using PatientVisitsScheduler.Infrastructure.Exporting;
 using PatientVisitsScheduler.Excel.Strategies;
 
 namespace PatientVisitsScheduler.Tests;
@@ -37,14 +37,11 @@ public sealed class BasicDumpExportStrategyTests : IDisposable
     }
 
     [Fact]
-    public void Edit_ExistingSheet_ReplacesOldContentsAndPreservesOtherWorksheets()
+    public void Edit_NewSheet_PreservesOtherWorksheets()
     {
         using (var workbook = new XLWorkbook())
         {
             workbook.Worksheets.Add("Input").Cell("A1").Value = "Keep this worksheet";
-            var oldSchedule = workbook.Worksheets.Add("Schedule");
-            oldSchedule.Cell("A1").Value = "Obsolete export";
-            oldSchedule.Cell("Z50").Value = "Stale value";
             workbook.SaveAs(_workbookPath);
         }
 
@@ -60,8 +57,27 @@ public sealed class BasicDumpExportStrategyTests : IDisposable
 
         var schedule = result.Worksheet("Schedule");
         Assert.Equal("Week Start Date (Monday):", schedule.Cell("A1").GetString());
-        Assert.True(schedule.Cell("Z50").IsEmpty());
         Assert.Equal("Ada", schedule.Cell("A4").GetString());
+    }
+
+    [Fact]
+    public void Edit_ExistingPreferredSheet_CreatesTheFirstAvailableSheetName()
+    {
+        using (var workbook = new XLWorkbook())
+        {
+            workbook.Worksheets.Add("Schedule");
+            workbook.Worksheets.Add("Schedule (2)");
+            workbook.SaveAs(_workbookPath);
+        }
+
+        new BasicDumpExportStrategy().Edit(
+            _workbookPath,
+            CreateUnsortedSchedule(),
+            new ExportOptions(new DateOnly(2026, 1, 5), "Schedule"));
+
+        using var result = new XLWorkbook(_workbookPath);
+        Assert.Equal(3, result.Worksheets.Count);
+        Assert.Equal("Ada", result.Worksheet("Schedule (3)").Cell("A4").GetString());
     }
 
     [Fact]

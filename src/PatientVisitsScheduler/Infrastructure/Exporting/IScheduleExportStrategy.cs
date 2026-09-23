@@ -1,12 +1,11 @@
 using ClosedXML.Excel;
 using PatientVisitsScheduler.Data;
-using PatientVisitsScheduler.Excel;
 using PatientVisitsScheduler.Infrastructure;
 
 namespace PatientVisitsScheduler.Infrastructure.Exporting;
 
 /// <summary>
-/// Defines a pluggable strategy for rendering a schedule into an Excel worksheet.
+/// Defines a pluggable strategy for rendering a schedule into a supported destination format.
 /// </summary>
 public interface IScheduleExportStrategy: IStrategyType
 {
