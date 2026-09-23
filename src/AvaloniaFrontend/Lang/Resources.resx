@@ -57,8 +57,17 @@
   <data name="ScheduleGenerated" xml:space="preserve">
     <value>Schedule generated successfully!</value>
   </data>
+  <data name="ScheduleGeneratedWithIssues" xml:space="preserve">
+    <value>Schedule generated with issues.</value>
+  </data>
   <data name="NoFeasibleSchedule" xml:space="preserve">
     <value>No feasible schedule was found.</value>
+  </data>
+  <data name="ScheduleCannotBeSolved" xml:space="preserve">
+    <value>This schedule can't be solved.</value>
+  </data>
+  <data name="ScheduleCannotBeSolvedHint" xml:space="preserve">
+    <value>Adjust the requirements and try again.</value>
   </data>
   <data name="ScheduleReadyToSave" xml:space="preserve">
     <value>Your weekly schedule is ready to save.</value>

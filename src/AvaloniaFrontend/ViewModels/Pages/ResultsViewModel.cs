@@ -20,6 +20,8 @@ public class ResultsViewModel : ViewModelBase
     public int VisitCount => Result.Visits.Count;
     public IReadOnlyList<ScheduleIssue> Issues => Result.Issues;
     public bool HasIssues => Issues.Count > 0;
+    public bool IsFullySatisfied => IsFeasible && !HasIssues;
+    public bool IsSuboptimal => IsFeasible && HasIssues;
     public bool CanEditSourceWorkbook => ExportStrategy.SupportedEditExtensions.Contains(
         Path.GetExtension(SourceWorkbookPath), StringComparer.OrdinalIgnoreCase);
     public bool CanDownloadSchedule => ExportStrategy.DefaultCreateExtension is not null;

@@ -11,7 +11,7 @@
                 VerticalAlignment="Center">
         <Border Width="68"
                 Height="68"
-                IsVisible="{Binding IsFeasible}"
+                IsVisible="{Binding IsFullySatisfied}"
                 Background="#D1FAE5"
                 CornerRadius="34"
                 HorizontalAlignment="Center">
@@ -19,6 +19,20 @@
                       Width="32"
                       Height="32"
                       Foreground="#078568"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center" />
+        </Border>
+
+        <Border Width="68"
+                Height="68"
+                IsVisible="{Binding IsSuboptimal}"
+                Background="#FFF0D5"
+                CornerRadius="34"
+                HorizontalAlignment="Center">
+            <PathIcon Data="{StaticResource checkmark_regular}"
+                      Width="32"
+                      Height="32"
+                      Foreground="#C86B00"
                       HorizontalAlignment="Center"
                       VerticalAlignment="Center" />
         </Border>
@@ -38,7 +52,14 @@
         </Border>
 
         <TextBlock Text="{Binding L[ScheduleGenerated]}"
-                   IsVisible="{Binding IsFeasible}"
+                   IsVisible="{Binding IsFullySatisfied}"
+                   FontSize="24"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource PrimaryTextBrush}"
+                   HorizontalAlignment="Center" />
+
+        <TextBlock Text="{Binding L[ScheduleGeneratedWithIssues]}"
+                   IsVisible="{Binding IsSuboptimal}"
                    FontSize="24"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource PrimaryTextBrush}"
@@ -51,23 +72,27 @@
                    Foreground="{DynamicResource PrimaryTextBrush}"
                    HorizontalAlignment="Center" />
 
-        <Border IsVisible="{Binding HasIssues}"
+        <Border IsVisible="{Binding IsSuboptimal}"
                 Width="560"
                 Background="#FFF7F5"
                 BorderBrush="#F4C7C1"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="14,10">
-            <ItemsControl ItemsSource="{Binding Issues}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Message}"
-                                   Foreground="#9E2D20"
-                                   TextWrapping="Wrap"
-                                   Margin="0,4" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ScrollViewer MaxHeight="150"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Issues}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Message}"
+                                       Foreground="#9E2D20"
+                                       TextWrapping="Wrap"
+                                       Margin="0,4" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </Border>
 
         <Border IsVisible="{Binding IsFeasible}"

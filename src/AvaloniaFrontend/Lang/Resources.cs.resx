@@ -57,8 +57,17 @@
   <data name="ScheduleGenerated" xml:space="preserve">
     <value>Harmonogram byl úspěšně vygenerován!</value>
   </data>
+  <data name="ScheduleGeneratedWithIssues" xml:space="preserve">
+    <value>Harmonogram byl vygenerován s problémy.</value>
+  </data>
   <data name="NoFeasibleSchedule" xml:space="preserve">
     <value>Nepodařilo se najít proveditelný harmonogram.</value>
+  </data>
+  <data name="ScheduleCannotBeSolved" xml:space="preserve">
+    <value>Tento harmonogram nelze vyřešit.</value>
+  </data>
+  <data name="ScheduleCannotBeSolvedHint" xml:space="preserve">
+    <value>Upravte požadavky a zkuste to znovu.</value>
   </data>
   <data name="ScheduleReadyToSave" xml:space="preserve">
     <value>Váš týdenní harmonogram je připraven k uložení.</value>

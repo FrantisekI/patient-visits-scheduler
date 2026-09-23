@@ -92,7 +92,9 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     public void ShowResults(ScheduleResult result, string sourceWorkbookPath)
     {
-        CurrentPage = new ResultsViewModel(L, result, sourceWorkbookPath);
+        CurrentPage = result.IsFeasible
+            ? new ResultsViewModel(L, result, sourceWorkbookPath)
+            : new CalculationErrorViewModel(L);
     }
 
     /// <summary>

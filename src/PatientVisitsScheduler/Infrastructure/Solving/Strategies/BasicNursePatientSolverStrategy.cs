@@ -54,7 +54,7 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
 
         var issues = new List<ScheduleIssue>();
 
-// --- Patients who wouldn't get all their required visits ---
+        // --- Patients who wouldn't get all their required visits ---
         foreach (var (patientId, shortfallVar) in patientShortfall)
         {
             int missed = (int)solver.Value(shortfallVar);

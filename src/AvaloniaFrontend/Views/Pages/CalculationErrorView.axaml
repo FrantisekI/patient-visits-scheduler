@@ -24,17 +24,33 @@
         </Border>
 
         <TextBlock Text="{Binding L[CalculationFailed]}"
+                   IsVisible="{Binding !IsUnsolvable}"
+                   FontSize="24"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource PrimaryTextBrush}"
+                   HorizontalAlignment="Center" />
+
+        <TextBlock Text="{Binding L[ScheduleCannotBeSolved]}"
+                   IsVisible="{Binding IsUnsolvable}"
                    FontSize="24"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource PrimaryTextBrush}"
                    HorizontalAlignment="Center" />
 
         <TextBlock Text="{Binding L[CalculationFailedHint]}"
+                   IsVisible="{Binding !IsUnsolvable}"
                    TextAlignment="Center"
                    Foreground="{DynamicResource SecondaryTextBrush}"
                    TextWrapping="Wrap" />
 
-        <Border Background="#FFF7F5"
+        <TextBlock Text="{Binding L[ScheduleCannotBeSolvedHint]}"
+                   IsVisible="{Binding IsUnsolvable}"
+                   TextAlignment="Center"
+                   Foreground="{DynamicResource SecondaryTextBrush}"
+                   TextWrapping="Wrap" />
+
+        <Border IsVisible="{Binding HasErrorDetails}"
+                Background="#FFF7F5"
                 BorderBrush="#F4C7C1"
                 BorderThickness="1"
                 CornerRadius="8"
