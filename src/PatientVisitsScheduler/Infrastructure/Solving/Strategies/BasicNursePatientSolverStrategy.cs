@@ -15,7 +15,9 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     /// <param name="cancellationToken">A token that can stop an in-progress search.</param>
     public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(input);
         cancellationToken.ThrowIfCancellationRequested();
+        ValidateUniqueIds(input);
 
         CpModel model = new CpModel();
         // Which nurse visits which patient:
@@ -118,6 +120,31 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         }
 
         return new ScheduleResult(true, visits, issues);
+    }
+
+    private static void ValidateUniqueIds(ScheduleInput input)
+    {
+        var nurseIds = new HashSet<NurseId>();
+        foreach (var nurse in input.Nurses)
+        {
+            if (!nurseIds.Add(nurse.Id))
+            {
+                throw new ArgumentException(
+                    $"Schedule input contains duplicate nurse ID '{nurse.Id}'.",
+                    nameof(input));
+            }
+        }
+
+        var patientIds = new HashSet<PatientId>();
+        foreach (var patient in input.Patients)
+        {
+            if (!patientIds.Add(patient.Id))
+            {
+                throw new ArgumentException(
+                    $"Schedule input contains duplicate patient ID '{patient.Id}'.",
+                    nameof(input));
+            }
+        }
     }
 
     /// <summary>

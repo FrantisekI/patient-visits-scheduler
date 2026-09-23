@@ -1,0 +1,122 @@
+using PatientVisitsScheduler.Data;
+using PatientVisitsScheduler.Sat;
+
+namespace PatientVisitsScheduler.Tests;
+
+public class SolverEdgeCaseTests
+{
+    [Fact]
+    public void Run_EmptyInput_ReturnsAnEmptyFeasibleSchedule()
+    {
+        var result = Run([], []);
+
+        Assert.True(result.IsFeasible);
+        Assert.Empty(result.Visits);
+        Assert.Empty(result.Issues);
+    }
+
+    [Fact]
+    public void Run_NursesButNoPatients_ReturnsAnEmptyFeasibleSchedule()
+    {
+        var result = Run([new NurseRequirements("Ada", Time.FromHours(40))], []);
+
+        Assert.True(result.IsFeasible);
+        Assert.Empty(result.Visits);
+        Assert.Empty(result.Issues);
+    }
+
+    [Fact]
+    public void Run_PatientsButNoNurses_ReportsEveryVisitAsPatientShortfall()
+    {
+        var patient = new PatientRequirements("Ben", Time.FromHours(2), 2);
+
+        var result = Run([], [patient]);
+
+        Assert.True(result.IsFeasible);
+        Assert.Empty(result.Visits);
+        var issue = Assert.Single(result.Issues);
+        Assert.Equal("Patient", issue.Subject);
+        Assert.Equal(patient.Id.Value, issue.Id);
+        Assert.Contains("2 fewer visit", issue.Message);
+    }
+
+    [Fact]
+    public void Run_PreCancelledToken_ThrowsOperationCanceledException()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() =>
+            new SatRunner().Run(
+                new ScheduleInput { Nurses = [], Patients = [] },
+                cancellation.Token));
+    }
+
+    [Fact]
+    public void Run_VisitThatExactlyFillsTheWorkingWindow_CanEndAtTheLatestAllowedTime()
+    {
+        var patient = new PatientRequirements("Ben", Time.FromHours(11), 1);
+
+        var result = Run([new NurseRequirements("Ada", Time.FromHours(40))], [patient]);
+
+        var visit = Assert.Single(result.Visits);
+        Assert.Equal(AppData.MinWorkDayStart, visit.StartTime);
+        Assert.Equal(AppData.MaxWorkDayEnd, visit.EndTime);
+    }
+
+    [Fact]
+    public void Run_VisitLongerThanTheWorkingWindow_IsNotPlacedOutsideTheWindow()
+    {
+        var patient = new PatientRequirements("Ben", Time.FromHours(11.5), 1);
+
+        var result = Run([new NurseRequirements("Ada", Time.FromHours(40))], [patient]);
+
+        Assert.True(result.IsFeasible);
+        Assert.Empty(result.Visits);
+        Assert.Contains(result.Issues, issue =>
+            issue.Subject == "Patient" && issue.Id == patient.Id.Value);
+    }
+
+    [Fact]
+    public void Run_DuplicateNurseIds_RejectsAmbiguousSolverInput()
+    {
+        var sharedId = new NurseId(7000);
+        var input = new ScheduleInput
+        {
+            Nurses =
+            [
+                new NurseRequirements("Ada", Time.FromHours(40), [true, true, true, true, true], sharedId),
+                new NurseRequirements("Grace", Time.FromHours(40), [true, true, true, true, true], sharedId)
+            ],
+            Patients = [new PatientRequirements("Ben", Time.FromHours(1), 1)]
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => new SatRunner().Run(input));
+
+        Assert.Contains("duplicate nurse ID", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Run_DuplicatePatientIds_RejectsAmbiguousSolverInput()
+    {
+        var sharedId = new PatientId(7000);
+        var input = new ScheduleInput
+        {
+            Nurses = [new NurseRequirements("Ada", Time.FromHours(40))],
+            Patients =
+            [
+                new PatientRequirements("Ben", Time.FromHours(1), 1, sharedId),
+                new PatientRequirements("Chris", Time.FromHours(1), 1, sharedId)
+            ]
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => new SatRunner().Run(input));
+
+        Assert.Contains("duplicate patient ID", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static ScheduleResult Run(
+        List<NurseRequirements> nurses,
+        List<PatientRequirements> patients) =>
+        new SatRunner().Run(new ScheduleInput { Nurses = nurses, Patients = patients });
+}
