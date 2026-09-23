@@ -42,6 +42,15 @@ public class TimeTests
     }
 
     [Fact]
+    public void Time_MultiplicationOperators_WorkInBothOperandOrders()
+    {
+        var time = Time.FromMinutes(90);
+
+        Assert.Equal(Time.FromMinutes(180), time * 2);
+        Assert.Equal(Time.FromMinutes(180), 2 * time);
+    }
+
+    [Fact]
     public void Time_ComparisonOperators_WorkCorrectly()
     {
         var t1 = Time.FromHours(2);
@@ -51,5 +60,28 @@ public class TimeTests
         Assert.True(t2 > t1);
         Assert.True(t1 <= t2);
         Assert.True(t1 <= Time.FromHours(2));
+        Assert.True(t2 >= t1);
+        Assert.True(t1 >= Time.FromHours(2));
+        Assert.Equal(-1, t1.CompareTo(t2));
+        Assert.Equal(0, t1.CompareTo(Time.FromHours(2)));
+        Assert.Equal(1, t2.CompareTo(t1));
+    }
+
+    [Theory]
+    [InlineData(0, "00:00")]
+    [InlineData(30, "00:30")]
+    [InlineData(600, "10:00")]
+    public void Time_ToString_FormatsHoursAndMinutesWithLeadingZeroes(int minutes, string expected)
+    {
+        Assert.Equal(expected, Time.FromMinutes(minutes).ToString());
+    }
+
+    [Fact]
+    public void Time_FromHours_TruncatesFractionalMinutesBeforeQuantizing()
+    {
+        var time = Time.FromHours(1.99);
+
+        Assert.Equal(90, time.TotalMinutes);
+        Assert.Equal(1.5, time.TotalHours);
     }
 }
