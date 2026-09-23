@@ -89,6 +89,10 @@ internal sealed class SqliteStorage : IScheduleStore
     /// </summary>
     internal void SaveData(List<NurseRequirements> nurses, List<PatientRequirements> patients)
     {
+        ArgumentNullException.ThrowIfNull(nurses);
+        ArgumentNullException.ThrowIfNull(patients);
+        ValidateRequirementsForStorage(nurses, patients);
+
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         EnableForeignKeys(connection);
@@ -114,10 +118,10 @@ internal sealed class SqliteStorage : IScheduleStore
         using var insertNurseCmd = connection.CreateCommand();
         insertNurseCmd.Transaction = transaction;
         insertNurseCmd.CommandText = @"
-            INSERT INTO nurses (name, weekly_available_minutes)
-            VALUES ($name, $minutes);
-            SELECT last_insert_rowid();"; // Returns the newly generated nurse id
+            INSERT INTO nurses (id, name, weekly_available_minutes)
+            VALUES ($id, $name, $minutes);";
 
+        var pNurseId = insertNurseCmd.Parameters.Add("$id", SqliteType.Integer);
         var pNurseName = insertNurseCmd.Parameters.Add("$name", SqliteType.Text);
         var pNurseMinutes = insertNurseCmd.Parameters.Add("$minutes", SqliteType.Integer);
 
@@ -132,17 +136,17 @@ internal sealed class SqliteStorage : IScheduleStore
 
         foreach (var nurse in nurses)
         {
+            pNurseId.Value = nurse.Id.Value;
             pNurseName.Value = nurse.NurseName;
             pNurseMinutes.Value = nurse.WorkTimePerWeek.TotalMinutes;
             
-            // ExecuteScalar retrieves the id from `last_insert_rowid()`
-            long nurseId = (long)insertNurseCmd.ExecuteScalar()!;
+            insertNurseCmd.ExecuteNonQuery();
 
             for (int day = 0; day < Math.Min(nurse.AvailableDays.Length, AppData.WorkDaysPerWeek); day++)
             {
                 if (nurse.AvailableDays[day])
                 {
-                    pAvailNurseId.Value = nurseId;
+                    pAvailNurseId.Value = nurse.Id.Value;
                     pAvailDay.Value = day;
                     insertAvailCmd.ExecuteNonQuery();
                 }
@@ -154,15 +158,17 @@ internal sealed class SqliteStorage : IScheduleStore
         insertPatientCmd.Transaction = transaction;
         
         insertPatientCmd.CommandText = @"
-            INSERT INTO patients (name, total_required_minutes, min_visits_count)
-            VALUES ($name, $minutes, $min_count);";
+            INSERT INTO patients (id, name, total_required_minutes, min_visits_count)
+            VALUES ($id, $name, $minutes, $min_count);";
         
+        var pPatientId = insertPatientCmd.Parameters.Add("$id", SqliteType.Integer);
         var pPatientName = insertPatientCmd.Parameters.Add("$name", SqliteType.Text);
         var pPatientMinutes = insertPatientCmd.Parameters.Add("$minutes", SqliteType.Integer);
         var pPatienMinVisits = insertPatientCmd.Parameters.Add("min_count", SqliteType.Integer);
         
         foreach (var patient in patients)
         {
+            pPatientId.Value = patient.Id.Value;
             pPatientName.Value = patient.PatientName;
             pPatientMinutes.Value = patient.MinVisitsTimePerWeek.TotalMinutes;
             pPatienMinVisits.Value = patient.MinVisitsCount;
@@ -194,9 +200,31 @@ internal sealed class SqliteStorage : IScheduleStore
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            long id = reader.GetInt64(0);
-            string name = reader.GetString(1);
-            int minutes = reader.GetInt32(2);
+            long storedId = reader.GetInt64(0);
+            string name = reader.GetString(1).Trim();
+            long storedMinutes = reader.GetInt64(2);
+
+            if (storedId < 0 || storedId > int.MaxValue)
+            {
+                throw new InvalidDataException(
+                    $"Nurse ID '{storedId}' must be a non-negative 32-bit integer.");
+            }
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new InvalidDataException("Nurse name is required.");
+            }
+
+            if (storedMinutes <= 0 || storedMinutes > int.MaxValue ||
+                storedMinutes % AppData.TimeQuantile != 0)
+            {
+                throw new InvalidDataException(
+                    $"Weekly available minutes '{storedMinutes}' must be positive and align to the " +
+                    $"{AppData.TimeQuantile}-minute quantile.");
+            }
+
+            int id = (int)storedId;
+            int minutes = (int)storedMinutes;
 
             if (!nursesMap.TryGetValue(id, out var nurseData))
             {
@@ -244,13 +272,48 @@ internal sealed class SqliteStorage : IScheduleStore
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            string name = reader.GetString(0);
-            int minutes = reader.GetInt32(1);
-            Time patiTime = Time.FromMinutes(minutes);
-            int visits = reader.GetInt32(2);
-            int id = reader.GetInt32(3);
+            string name = reader.GetString(0).Trim();
+            long storedMinutes = reader.GetInt64(1);
+            long storedVisits = reader.GetInt64(2);
+            long storedId = reader.GetInt64(3);
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new InvalidDataException("Patient name is required.");
+            }
+
+            if (storedMinutes <= 0 || storedMinutes > int.MaxValue ||
+                storedMinutes % AppData.TimeQuantile != 0)
+            {
+                throw new InvalidDataException(
+                    $"Total required minutes '{storedMinutes}' must be positive and align to the " +
+                    $"{AppData.TimeQuantile}-minute quantile.");
+            }
+
+            if (storedVisits <= 0 || storedVisits > int.MaxValue)
+            {
+                throw new InvalidDataException(
+                    $"Minimum visits '{storedVisits}' must be a positive 32-bit integer.");
+            }
+
+            if (storedId < 0 || storedId > int.MaxValue)
+            {
+                throw new InvalidDataException(
+                    $"Patient ID '{storedId}' must be a non-negative 32-bit integer.");
+            }
+
+            int minutes = (int)storedMinutes;
+            int visits = (int)storedVisits;
+            int id = (int)storedId;
+
+            if (minutes / AppData.TimeQuantile < visits)
+            {
+                throw new InvalidDataException(
+                    $"Total required minutes '{minutes}' do not provide one {AppData.TimeQuantile}-minute slot " +
+                    $"for every minimum visit.");
+            }
             
-            patients.Add(new PatientRequirements(name, patiTime, visits, id));
+            patients.Add(new PatientRequirements(name, Time.FromMinutes(minutes), visits, id));
         }
 
         return patients;
@@ -448,6 +511,69 @@ internal sealed class SqliteStorage : IScheduleStore
                     $"SQLite database has an invalid scheduler schema: table '{tableName}' " +
                     $"is missing column(s) {string.Join(", ", missingColumns)}.");
             }
+        }
+    }
+
+    private static void ValidateRequirementsForStorage(
+        IEnumerable<NurseRequirements> nurses,
+        IEnumerable<PatientRequirements> patients)
+    {
+        var nurseIds = new HashSet<NurseId>();
+        foreach (var nurse in nurses)
+        {
+            ValidateRequirementId(nurse.Id.Value, "Nurse ID");
+            ValidateRequirementName(nurse.NurseName, "Nurse name");
+            ValidateRequirementMinutes(nurse.WorkTimePerWeek.TotalMinutes, "Weekly available minutes");
+            if (!nurseIds.Add(nurse.Id))
+            {
+                throw new ArgumentException($"Duplicate nurse ID '{nurse.Id}'.", nameof(nurses));
+            }
+        }
+
+        var patientIds = new HashSet<PatientId>();
+        foreach (var patient in patients)
+        {
+            ValidateRequirementId(patient.Id.Value, "Patient ID");
+            ValidateRequirementName(patient.PatientName, "Patient name");
+            ValidateRequirementMinutes(patient.MinVisitsTimePerWeek.TotalMinutes, "Total required minutes");
+            if (patient.MinVisitsCount <= 0 ||
+                patient.MinVisitsTimePerWeek.ToSlot() < patient.MinVisitsCount)
+            {
+                throw new ArgumentException(
+                    "Patient requirements must provide at least one time slot for every minimum visit.",
+                    nameof(patients));
+            }
+
+            if (!patientIds.Add(patient.Id))
+            {
+                throw new ArgumentException($"Duplicate patient ID '{patient.Id}'.", nameof(patients));
+            }
+        }
+    }
+
+    private static void ValidateRequirementId(int id, string fieldName)
+    {
+        if (id < 0)
+        {
+            throw new ArgumentOutOfRangeException(fieldName, id, $"{fieldName} must be non-negative.");
+        }
+    }
+
+    private static void ValidateRequirementName(string? name, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException($"{fieldName} is required.", fieldName);
+        }
+    }
+
+    private static void ValidateRequirementMinutes(int minutes, string fieldName)
+    {
+        if (minutes <= 0 || minutes % AppData.TimeQuantile != 0)
+        {
+            throw new ArgumentException(
+                $"{fieldName} must be positive and align to the {AppData.TimeQuantile}-minute quantile.",
+                fieldName);
         }
     }
 

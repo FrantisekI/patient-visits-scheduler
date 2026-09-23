@@ -74,6 +74,21 @@ public sealed class SqliteManagerTests : IDisposable
     }
 
     [Fact]
+    public void SaveInput_RoundTripsExplicitRequirementIds()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, false, true, false, false], 42)],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1, 99)]);
+
+        var (nurses, patients) = manager.ReadInput();
+
+        Assert.Equal(42, Assert.Single(nurses).Id.Value);
+        Assert.Equal(99, Assert.Single(patients).Id.Value);
+    }
+
+    [Fact]
     public void SaveInput_ASecondImport_ReplacesThePreviousRequirements()
     {
         var manager = new SqliteManager(_databasePath);
@@ -360,6 +375,37 @@ public sealed class SqliteManagerTests : IDisposable
         var exception = Assert.Throws<InvalidDataException>(() => manager.ReadInput());
 
         Assert.Contains("availability", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("UPDATE nurses SET name = '';", "nurse name")]
+    [InlineData("UPDATE nurses SET weekly_available_minutes = 0;", "weekly available")]
+    [InlineData("UPDATE nurses SET id = -1;", "nurse ID")]
+    [InlineData("UPDATE patients SET name = '';", "patient name")]
+    [InlineData("UPDATE patients SET total_required_minutes = 0;", "total required")]
+    [InlineData("UPDATE patients SET min_visits_count = 0;", "minimum visits")]
+    [InlineData("UPDATE patients SET id = -1;", "patient ID")]
+    public void ReadInput_WhenStoredRequirementValuesAreInvalid_ReportsCorruptDatabase(
+        string corruptionSql,
+        string expectedField)
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true])],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
+
+        using (var connection = new SqliteConnection($"Data Source={_databasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = $"PRAGMA foreign_keys = OFF; {corruptionSql}";
+            command.ExecuteNonQuery();
+        }
+
+        var exception = Assert.Throws<InvalidDataException>(() => manager.ReadInput());
+
+        Assert.Contains(expectedField, exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
