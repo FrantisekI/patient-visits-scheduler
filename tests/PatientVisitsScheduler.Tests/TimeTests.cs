@@ -84,4 +84,19 @@ public class TimeTests
         Assert.Equal(90, time.TotalMinutes);
         Assert.Equal(1.5, time.TotalHours);
     }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-30)]
+    public void Time_FromMinutes_RejectsNegativeValues(int minutes)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Time.FromMinutes(minutes));
+    }
+
+    [Fact]
+    public void Time_SubtractionThatWouldProduceANegativeValue_IsRejected()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Time.FromHours(1) - Time.FromHours(2));
+    }
 }

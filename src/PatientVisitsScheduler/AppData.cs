@@ -36,6 +36,11 @@ public readonly record struct Time : IComparable<Time>
 
     private Time(int totalMinutes)
     {
+        if (totalMinutes < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(totalMinutes), "Time cannot be negative.");
+        }
+
         TotalMinutes = (totalMinutes / AppData.TimeQuantile) * AppData.TimeQuantile;
 
         if (totalMinutes % AppData.TimeQuantile != 0)
