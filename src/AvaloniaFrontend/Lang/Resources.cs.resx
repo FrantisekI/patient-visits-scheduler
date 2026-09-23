@@ -69,6 +69,9 @@
   <data name="ExcelWorkbooks" xml:space="preserve">
     <value>Excelové sešity</value>
   </data>
+  <data name="ScheduleExportFiles" xml:space="preserve">
+    <value>Soubory s exportem harmonogramu</value>
+  </data>
   <data name="RequirementsFiles" xml:space="preserve">
     <value>Soubory s požadavky</value>
   </data>

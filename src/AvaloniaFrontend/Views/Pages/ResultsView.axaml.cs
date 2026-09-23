@@ -39,7 +39,7 @@ public partial class ResultsView : UserControl
             SuggestedFileName = $"schedule{extension}",
             FileTypeChoices =
             [
-                new FilePickerFileType(viewModel.L["ExcelWorkbooks"])
+                new FilePickerFileType(viewModel.L["ScheduleExportFiles"])
                 {
                     Patterns = [$"*{extension}"]
                 }

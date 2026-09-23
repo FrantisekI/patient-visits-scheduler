@@ -100,7 +100,7 @@ public class StrategyRegistryTests
         var solverKeys = new SolverStrategyRegistry().GetAll().Select(strategy => strategy.Key).Order().ToArray();
 
         Assert.Equal(["basic-read", "sqlite-read"], loaderKeys);
-        Assert.Equal(["basic-dump", "sqlite-write"], exportKeys);
+        Assert.Equal(["basic-dump", "markdown", "sqlite-write"], exportKeys);
         Assert.Equal(["basic-nurse-patient-solver"], solverKeys);
     }
 
