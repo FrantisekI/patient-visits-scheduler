@@ -372,6 +372,14 @@ internal sealed class SqliteStorage : IScheduleStore
                     "Duration must be positive.");
             }
 
+            if (startMinutes < AppData.MinWorkDayStart.TotalMinutes ||
+                (long)startMinutes + durationMinutes > AppData.MaxWorkDayEnd.TotalMinutes)
+            {
+                throw new InvalidDataException(
+                    $"Scheduled visit from {startMinutes} to {(long)startMinutes + durationMinutes} minutes " +
+                    "falls outside the permitted workday.");
+            }
+
             if (!nurses.TryGetValue(nurseId, out var nurse))
             {
                 throw new InvalidDataException(
