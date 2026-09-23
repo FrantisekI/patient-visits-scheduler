@@ -28,6 +28,51 @@ public sealed class SqliteManagerTests : IDisposable
     }
 
     [Fact]
+    public void ReadInput_RoundTripsMultipleRequirementsAndAvailability()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [
+                new NurseRequirements("Ada", Time.FromMinutes(210), [true, false, true, false, true]),
+                new NurseRequirements("Bea", Time.FromMinutes(480), [false, false, false, false, false])
+            ],
+            [
+                new PatientRequirements("Chris", Time.FromMinutes(90), 3),
+                new PatientRequirements("Drew", Time.FromMinutes(120), 2)
+            ]);
+
+        var (nurses, patients) = manager.ReadInput();
+
+        Assert.Collection(nurses,
+            nurse =>
+            {
+                Assert.Equal("Ada", nurse.NurseName);
+                Assert.Equal(210, nurse.WorkTimePerWeek.TotalMinutes);
+                Assert.Equal([true, false, true, false, true], nurse.AvailableDays);
+            },
+            nurse =>
+            {
+                Assert.Equal("Bea", nurse.NurseName);
+                Assert.Equal(480, nurse.WorkTimePerWeek.TotalMinutes);
+                Assert.Equal([false, false, false, false, false], nurse.AvailableDays);
+            });
+        Assert.Collection(patients,
+            patient =>
+            {
+                Assert.Equal("Chris", patient.PatientName);
+                Assert.Equal(90, patient.MinVisitsTimePerWeek.TotalMinutes);
+                Assert.Equal(3, patient.MinVisitsCount);
+            },
+            patient =>
+            {
+                Assert.Equal("Drew", patient.PatientName);
+                Assert.Equal(120, patient.MinVisitsTimePerWeek.TotalMinutes);
+                Assert.Equal(2, patient.MinVisitsCount);
+            });
+    }
+
+    [Fact]
     public void ExportSchedule_ReplacesPreviouslyExportedVisits()
     {
         var manager = new SqliteManager(_databasePath);
@@ -43,6 +88,55 @@ public sealed class SqliteManagerTests : IDisposable
         manager.ExportSchedule(new ScheduleResult(true, [], []));
 
         Assert.Empty(manager.ReadSchedule());
+    }
+
+    [Fact]
+    public void ExportSchedule_RoundTripsVisitDetailsAndReplacesStaleVisits()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [
+                new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true]),
+                new NurseRequirements("Bea", Time.FromMinutes(480), [true, true, true, true, true])
+            ],
+            [
+                new PatientRequirements("Chris", Time.FromMinutes(60), 1),
+                new PatientRequirements("Drew", Time.FromMinutes(90), 1)
+            ]);
+        var (nurses, patients) = manager.ReadInput();
+        var firstVisit = new ScheduledVisit(2, nurses[1], patients[1], Time.FromMinutes(600), Time.FromMinutes(90));
+        var secondVisit = new ScheduledVisit(0, nurses[0], patients[0], Time.FromMinutes(480), Time.FromMinutes(60));
+
+        manager.ExportSchedule(new ScheduleResult(true, [firstVisit, secondVisit], []));
+
+        var exportedVisits = manager.ReadSchedule();
+
+        Assert.Collection(exportedVisits,
+            visit => AssertVisit(visit, 0, "Ada", "Chris", 480, 60),
+            visit => AssertVisit(visit, 2, "Bea", "Drew", 600, 90));
+
+        manager.ExportSchedule(new ScheduleResult(true, [firstVisit], []));
+
+        var replacementVisits = manager.ReadSchedule();
+        Assert.Single(replacementVisits);
+        AssertVisit(replacementVisits[0], 2, "Bea", "Drew", 600, 90);
+    }
+
+    private static void AssertVisit(
+        ScheduledVisit visit,
+        int expectedDay,
+        string expectedNurse,
+        string expectedPatient,
+        int expectedStartMinutes,
+        int expectedDurationMinutes)
+    {
+        Assert.Equal(expectedDay, visit.Day);
+        Assert.Equal(expectedNurse, visit.Nurse.NurseName);
+        Assert.Equal(expectedPatient, visit.Patient.PatientName);
+        Assert.Equal(expectedStartMinutes, visit.StartTime.TotalMinutes);
+        Assert.Equal(expectedDurationMinutes, visit.Duration.TotalMinutes);
+        Assert.Equal(expectedStartMinutes + expectedDurationMinutes, visit.EndTime.TotalMinutes);
     }
 
     public void Dispose()
