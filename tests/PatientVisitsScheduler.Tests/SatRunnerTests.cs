@@ -41,7 +41,7 @@ public class SatRunnerTests
     }
 
     [Fact]
-    public void SatRunner_InfeasibleScenario_MoreVisitsThanDays_ReturnsInfeasible()
+    public void SatRunner_MoreVisitsThanDays_ReturnsFeasibleScheduleWithPatientShortfall()
     {
         // Require 6 visits in a 5-workday week (at most 1 visit per day is allowed)
         var nurses = new List<NurseRequirements>
@@ -57,11 +57,17 @@ public class SatRunnerTests
         var runner = new SatRunner();
         var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
 
-        Assert.Equal(false, status.IsFeasible);
+        Assert.True(status.IsFeasible);
+        Assert.Equal(AppData.WorkDaysPerWeek, status.Visits.Count);
+
+        var issue = Assert.Single(status.Issues);
+        Assert.Equal("Patient", issue.Subject);
+        Assert.Equal(patients[0].Id.Value, issue.Id);
+        Assert.Contains("1 fewer visit", issue.Message);
     }
 
     [Fact]
-    public void SatRunner_InfeasibleScenario_NurseOvercapacity_ReturnsInfeasible()
+    public void SatRunner_NurseOvercapacity_ReturnsFeasibleScheduleWithCapacityIssues()
     {
         // 1 nurse available, but total patient visit duration exceeds max daily working window (07:00 to 18:00 = 11 hours/day)
         var nurses = new List<NurseRequirements>
@@ -80,7 +86,11 @@ public class SatRunnerTests
         var runner = new SatRunner();
         var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
 
-        Assert.Equal(false, status.IsFeasible);
+        Assert.True(status.IsFeasible);
+        Assert.NotEmpty(status.Visits);
+        Assert.Contains(status.Issues, issue => issue.Subject == "Patient");
+        Assert.Contains(status.Issues, issue =>
+            issue.Subject == "Nurse" && issue.Id == nurses[0].Id.Value);
     }
 
     [Fact]
