@@ -12,6 +12,17 @@ public sealed class ScheduleFileManagerTests : IDisposable
     private readonly string _workbookPath = Path.Combine(Path.GetTempPath(), $"scheduler-{Guid.NewGuid():N}.xlsx");
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"scheduler-{Guid.NewGuid():N}.sqlite");
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Constructor_WithBlankPath_ThrowsArgumentException(string? path)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => new ScheduleFileManager(path!));
+
+        Assert.Equal("filePath", exception.ParamName);
+    }
+
     [Fact]
     public void ReadInput_DelegatesPathAndSheetNameToTheSelectedReader()
     {
@@ -27,6 +38,36 @@ public sealed class ScheduleFileManagerTests : IDisposable
         Assert.Equal("Requirements", reader.Options?.SheetName);
         Assert.Same(expectedInput.Nurses, nurses);
         Assert.Same(expectedInput.Patients, patients);
+    }
+
+    [Fact]
+    public void ReadInput_WhenTheSelectedReaderFails_PropagatesTheOriginalException()
+    {
+        var expected = new InvalidDataException("Invalid input file.");
+        var reader = new RecordingReader(new ScheduleInput { Nurses = [], Patients = [] }, exception: expected);
+        var loaders = new LoaderStrategyRegistry();
+        loaders.Replace(reader);
+        var manager = new ScheduleFileManager(_workbookPath, loaderRegistry: loaders);
+
+        var actual = Assert.Throws<InvalidDataException>(() => manager.ReadInput());
+
+        Assert.Same(expected, actual);
+        Assert.Equal(_workbookPath, reader.FilePath);
+    }
+
+    [Fact]
+    public void ReadInput_WithUnknownStrategy_ThrowsBeforeReading()
+    {
+        var reader = new RecordingReader(new ScheduleInput { Nurses = [], Patients = [] });
+        var loaders = new LoaderStrategyRegistry();
+        loaders.Replace(reader);
+        var manager = new ScheduleFileManager(_workbookPath, loaderRegistry: loaders);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            manager.ReadInput(strategyKey: "missing-reader"));
+
+        Assert.Equal("key", exception.ParamName);
+        Assert.Null(reader.FilePath);
     }
 
     [Fact]
@@ -79,6 +120,26 @@ public sealed class ScheduleFileManagerTests : IDisposable
     }
 
     [Fact]
+    public void ExportSchedule_WhenStrategyFails_PropagatesTheOriginalException()
+    {
+        using (var workbook = new XLWorkbook())
+        {
+            workbook.AddWorksheet("Input");
+            workbook.SaveAs(_workbookPath);
+        }
+
+        var expected = new IOException("Export failed.");
+        var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx", editException: expected);
+        var manager = new ScheduleFileManager(_workbookPath, exportRegistry: CreateExportRegistry(strategy));
+
+        var actual = Assert.Throws<IOException>(() =>
+            manager.ExportSchedule(new ScheduleResult(true, [], [])));
+
+        Assert.Same(expected, actual);
+        Assert.Equal(_workbookPath, strategy.EditPath);
+    }
+
+    [Fact]
     public void CreateFileWithSchedule_DelegatesScheduleAndOptionsToStrategy()
     {
         var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx");
@@ -104,6 +165,20 @@ public sealed class ScheduleFileManagerTests : IDisposable
 
         Assert.Contains("cannot create", exception.Message);
         Assert.Null(strategy.CreatePath);
+    }
+
+    [Fact]
+    public void CreateFileWithSchedule_WhenStrategyFails_PropagatesTheOriginalException()
+    {
+        var expected = new IOException("Create failed.");
+        var strategy = new RecordingExportStrategy([".xlsx"], ".xlsx", createException: expected);
+        var manager = new ScheduleFileManager(_workbookPath, exportRegistry: CreateExportRegistry(strategy));
+
+        var actual = Assert.Throws<IOException>(() =>
+            manager.CreateFileWithSchedule(new ScheduleResult(true, [], [])));
+
+        Assert.Same(expected, actual);
+        Assert.Equal(_workbookPath, strategy.CreatePath);
     }
 
     [Theory]
@@ -160,7 +235,7 @@ public sealed class ScheduleFileManagerTests : IDisposable
         }
     }
 
-    private sealed class RecordingReader(ScheduleInput input) : IScheduleInputLoaderStrategy
+    private sealed class RecordingReader(ScheduleInput input, Exception? exception = null) : IScheduleInputLoaderStrategy
     {
         public string Key => "basic-read";
         public string DisplayName => "Recording reader";
@@ -172,13 +247,19 @@ public sealed class ScheduleFileManagerTests : IDisposable
         {
             FilePath = filePath;
             Options = readerOptions;
+            if (exception is not null)
+            {
+                throw exception;
+            }
             return input;
         }
     }
 
     private sealed class RecordingExportStrategy(
         string[] supportedEditExtensions,
-        string? defaultCreateExtension) : IScheduleExportStrategy
+        string? defaultCreateExtension,
+        Exception? editException = null,
+        Exception? createException = null) : IScheduleExportStrategy
     {
         public string Key => "basic-dump";
         public string DisplayName => "Recording exporter";
@@ -196,6 +277,10 @@ public sealed class ScheduleFileManagerTests : IDisposable
             EditPath = path;
             EditedSchedule = schedule;
             EditOptions = options;
+            if (editException is not null)
+            {
+                throw editException;
+            }
         }
 
         public void CreateNew(string path, ScheduleResult schedule, ExportOptions options)
@@ -203,6 +288,10 @@ public sealed class ScheduleFileManagerTests : IDisposable
             CreatePath = path;
             CreatedSchedule = schedule;
             CreateOptions = options;
+            if (createException is not null)
+            {
+                throw createException;
+            }
         }
     }
 }
