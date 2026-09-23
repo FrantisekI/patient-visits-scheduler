@@ -9,6 +9,15 @@ namespace PatientVisitsScheduler.Database;
 /// </summary>
 internal sealed class SqliteStorage : IScheduleStore
 {
+    private static readonly IReadOnlyDictionary<string, string[]> RequiredSchema =
+        new Dictionary<string, string[]>
+        {
+            ["nurses"] = ["id", "name", "weekly_available_minutes"],
+            ["nurse_availabilities"] = ["id", "nurse_id", "day_of_week"],
+            ["patients"] = ["id", "name", "total_required_minutes", "min_visits_count"],
+            ["scheduled_visits"] = ["id", "day", "nurse_id", "patient_id", "start_minutes", "duration_minutes"]
+        };
+
     private readonly string _connectionString;
 
     /// <summary>The SQLite file managed by this instance.</summary>
@@ -83,6 +92,7 @@ internal sealed class SqliteStorage : IScheduleStore
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         EnableForeignKeys(connection);
+        EnsureSchedulerSchema(connection);
 
         using var transaction = connection.BeginTransaction();
 
@@ -172,6 +182,7 @@ internal sealed class SqliteStorage : IScheduleStore
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        EnsureSchedulerSchema(connection);
 
         using var command = connection.CreateCommand();
         command.CommandText = @"
@@ -222,6 +233,7 @@ internal sealed class SqliteStorage : IScheduleStore
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        EnsureSchedulerSchema(connection);
 
         using var command = connection.CreateCommand();
         command.CommandText = @"
@@ -257,6 +269,7 @@ internal sealed class SqliteStorage : IScheduleStore
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        EnsureSchedulerSchema(connection);
 
         using var transaction = connection.BeginTransaction();
 
@@ -308,6 +321,7 @@ internal sealed class SqliteStorage : IScheduleStore
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         EnableForeignKeys(connection);
+        EnsureSchedulerSchema(connection);
 
         using var transaction = connection.BeginTransaction();
         using (var clearCommand = connection.CreateCommand())
@@ -354,6 +368,7 @@ internal sealed class SqliteStorage : IScheduleStore
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        EnsureSchedulerSchema(connection);
 
         using var command = connection.CreateCommand();
         command.CommandText = @"
@@ -404,6 +419,36 @@ internal sealed class SqliteStorage : IScheduleStore
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA foreign_keys = ON;";
         command.ExecuteNonQuery();
+    }
+
+    private static void EnsureSchedulerSchema(SqliteConnection connection)
+    {
+        foreach (var (tableName, requiredColumns) in RequiredSchema)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = $"PRAGMA table_info({tableName});";
+
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(1));
+            }
+
+            if (columns.Count == 0)
+            {
+                throw new InvalidDataException(
+                    $"SQLite database is missing the required scheduler schema table '{tableName}'.");
+            }
+
+            var missingColumns = requiredColumns.Where(column => !columns.Contains(column)).ToList();
+            if (missingColumns.Count > 0)
+            {
+                throw new InvalidDataException(
+                    $"SQLite database has an invalid scheduler schema: table '{tableName}' " +
+                    $"is missing column(s) {string.Join(", ", missingColumns)}.");
+            }
+        }
     }
 
     private static string? GetVisitValidationError(int day, int startMinutes, int durationMinutes)

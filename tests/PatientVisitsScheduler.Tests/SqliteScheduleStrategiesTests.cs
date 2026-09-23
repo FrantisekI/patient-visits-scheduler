@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using PatientVisitsScheduler.Data;
 using PatientVisitsScheduler.Database;
 using PatientVisitsScheduler.Database.Strategies;
@@ -46,6 +47,17 @@ public sealed class SqliteScheduleStrategiesTests : IDisposable
 
         var exception = Assert.Throws<FileNotFoundException>(() => reader.Read(_databasePath));
         Assert.Equal(_databasePath, exception.FileName);
+    }
+
+    [Fact]
+    public void Reader_WhenDatabaseDoesNotContainTheSchedulerSchema_ReportsInvalidData()
+    {
+        CreateEmptySqliteDatabase(_databasePath);
+
+        var exception = Assert.Throws<InvalidDataException>(() =>
+            new SqliteScheduleInputLoaderStrategy().Read(_databasePath));
+
+        Assert.Contains("schema", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -104,6 +116,20 @@ public sealed class SqliteScheduleStrategiesTests : IDisposable
         Assert.Throws<NotSupportedException>(() => writer.CreateNew(_databasePath, schedule, options));
     }
 
+    [Fact]
+    public void Writer_WhenDatabaseDoesNotContainTheSchedulerSchema_ReportsInvalidData()
+    {
+        CreateEmptySqliteDatabase(_databasePath);
+
+        var exception = Assert.Throws<InvalidDataException>(() =>
+            new SqliteScheduleWriter().Edit(
+                _databasePath,
+                new ScheduleResult(true, [], []),
+                new ExportOptions(new DateOnly(2026, 1, 5))));
+
+        Assert.Contains("schema", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static SqliteManager CreateDatabase(string path)
     {
         var manager = new SqliteManager(path);
@@ -112,6 +138,12 @@ public sealed class SqliteScheduleStrategiesTests : IDisposable
             [new NurseRequirements("Ada", Time.FromMinutes(240), [true, false, true, false, false])],
             [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
         return manager;
+    }
+
+    private static void CreateEmptySqliteDatabase(string path)
+    {
+        using var connection = new SqliteConnection($"Data Source={path}");
+        connection.Open();
     }
 
     public void Dispose()
