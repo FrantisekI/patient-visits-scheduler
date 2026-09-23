@@ -1,4 +1,5 @@
 using PatientVisitsScheduler.Data;
+using PatientVisitsScheduler.Infrastructure.Solving;
 using PatientVisitsScheduler.Sat;
 
 namespace PatientVisitsScheduler.Tests;
@@ -9,6 +10,53 @@ using Google.OrTools.Sat;
 
 public class SatRunnerTests
 {
+    [Fact]
+    public void Run_SelectedStrategy_ForwardsTheExactInputAndCancellationToken()
+    {
+        var expected = new ScheduleResult(true, [], []);
+        var strategy = new RecordingSolverStrategy("test-solver", expected);
+        var registry = new SolverStrategyRegistry();
+        registry.Register(strategy);
+        var input = CreateMinimalInput();
+        using var cancellation = new CancellationTokenSource();
+
+        var result = new SatRunner(registry).Run(input, cancellation.Token, strategy.Key);
+
+        Assert.Same(expected, result);
+        Assert.Same(input, strategy.ReceivedInput);
+        Assert.Equal(cancellation.Token, strategy.ReceivedCancellationToken);
+        Assert.Equal(1, strategy.CallCount);
+    }
+
+    [Fact]
+    public void Run_PreCancelledToken_IsStillForwardedToTheSelectedStrategy()
+    {
+        var strategy = new RecordingSolverStrategy("test-solver", new ScheduleResult(true, [], []));
+        var registry = new SolverStrategyRegistry();
+        registry.Register(strategy);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        _ = new SatRunner(registry).Run(CreateMinimalInput(), cancellation.Token, strategy.Key);
+
+        Assert.True(strategy.ReceivedCancellationToken.IsCancellationRequested);
+    }
+
+    [Fact]
+    public void Run_UnknownStrategy_ThrowsBeforeInvokingAnyRegisteredStrategy()
+    {
+        var strategy = new RecordingSolverStrategy("test-solver", new ScheduleResult(true, [], []));
+        var registry = new SolverStrategyRegistry();
+        registry.Register(strategy);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new SatRunner(registry).Run(CreateMinimalInput(), strategyKey: "missing-solver"));
+
+        Assert.Equal("key", exception.ParamName);
+        Assert.Contains("missing-solver", exception.Message);
+        Assert.Equal(0, strategy.CallCount);
+    }
+
     [Fact]
     public void PatientRequirements_CalculatesVisitDurationsCorrectly()
     {
@@ -210,5 +258,28 @@ public class SatRunnerTests
         
         Assert.True(status.IsFeasible);
         Assert.True(watch.ElapsedMilliseconds < 30000, $"Solver took too long: {watch.ElapsedMilliseconds} ms");
+    }
+
+    private static ScheduleInput CreateMinimalInput() => new()
+    {
+        Nurses = [new NurseRequirements("Nurse", Time.FromHours(40))],
+        Patients = [new PatientRequirements("Patient", Time.FromHours(1), 1)]
+    };
+
+    private sealed class RecordingSolverStrategy(string key, ScheduleResult result) : ISolverConstraintsStrategy
+    {
+        public string Key => key;
+        public string DisplayName => "Recording solver";
+        public int CallCount { get; private set; }
+        public ScheduleInput? ReceivedInput { get; private set; }
+        public CancellationToken ReceivedCancellationToken { get; private set; }
+
+        public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            ReceivedInput = input;
+            ReceivedCancellationToken = cancellationToken;
+            return result;
+        }
     }
 }
