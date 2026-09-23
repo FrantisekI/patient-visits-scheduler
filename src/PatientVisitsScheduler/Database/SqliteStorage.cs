@@ -365,6 +365,13 @@ internal sealed class SqliteStorage : IScheduleStore
                     $"Expected a workday from 0 to {AppData.WorkDaysPerWeek - 1}.");
             }
 
+            if (durationMinutes <= 0)
+            {
+                throw new InvalidDataException(
+                    $"Scheduled visit has invalid duration '{durationMinutes}' minutes. " +
+                    "Duration must be positive.");
+            }
+
             if (!nurses.TryGetValue(nurseId, out var nurse))
             {
                 throw new InvalidDataException(

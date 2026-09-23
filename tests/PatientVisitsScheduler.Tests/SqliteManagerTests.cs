@@ -255,6 +255,33 @@ public sealed class SqliteManagerTests : IDisposable
         Assert.Contains("day", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void ReadSchedule_WhenStoredVisitHasNoDuration_ReportsCorruptDatabase()
+    {
+        var manager = new SqliteManager(_databasePath);
+        manager.InitializeDatabase();
+        manager.SaveInput(
+            [new NurseRequirements("Ada", Time.FromMinutes(480), [true, true, true, true, true])],
+            [new PatientRequirements("Ben", Time.FromMinutes(60), 1)]);
+        var (nurses, patients) = manager.ReadInput();
+
+        using (var connection = new SqliteConnection($"Data Source={_databasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                INSERT INTO scheduled_visits (day, nurse_id, patient_id, start_minutes, duration_minutes)
+                VALUES (0, $nurseId, $patientId, 420, 0);";
+            command.Parameters.AddWithValue("$nurseId", nurses[0].Id.Value);
+            command.Parameters.AddWithValue("$patientId", patients[0].Id.Value);
+            command.ExecuteNonQuery();
+        }
+
+        var exception = Assert.Throws<InvalidDataException>(() => manager.ReadSchedule());
+
+        Assert.Contains("duration", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void AssertVisit(
         ScheduledVisit visit,
         int expectedDay,
