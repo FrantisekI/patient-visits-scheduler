@@ -113,10 +113,60 @@ public class ScheduleCalculationServiceTests
         Assert.Equal(ScheduleCalculationStage.ReadingWorkbook, progressItem.Stage);
     }
 
+    [Fact]
+    public void Calculate_WhenReaderFails_PropagatesTheErrorWithoutInvokingTheSolver()
+    {
+        var expected = new InvalidDataException("Invalid input workbook.");
+        var reader = new RecordingReader(
+            new ScheduleInput { Nurses = [], Patients = [] },
+            exception: expected);
+        var loaderRegistry = new LoaderStrategyRegistry();
+        loaderRegistry.Replace(reader);
+        var solver = new StubSolver(new ScheduleResult(true, [], []));
+        var solverRegistry = new SolverStrategyRegistry();
+        solverRegistry.Replace(solver);
+        var progress = new CollectingProgress();
+        var service = new ScheduleCalculationService(loaderRegistry, solverRegistry);
+
+        var actual = Assert.Throws<InvalidDataException>(() =>
+            service.Calculate("input-from-test.xlsx", progress));
+
+        Assert.Same(expected, actual);
+        Assert.Null(solver.Input);
+        Assert.Collection(progress.Values,
+            item => Assert.Equal(ScheduleCalculationStage.ReadingWorkbook, item.Stage));
+    }
+
+    [Fact]
+    public void Calculate_WhenSolverFails_PropagatesTheErrorAfterReportingSolving()
+    {
+        var input = new ScheduleInput { Nurses = [], Patients = [] };
+        var reader = new RecordingReader(input);
+        var loaderRegistry = new LoaderStrategyRegistry();
+        loaderRegistry.Replace(reader);
+        var expected = new InvalidOperationException("Solver failed.");
+        var solver = new StubSolver(new ScheduleResult(true, [], []), exception: expected);
+        var solverRegistry = new SolverStrategyRegistry();
+        solverRegistry.Replace(solver);
+        var progress = new CollectingProgress();
+        var service = new ScheduleCalculationService(loaderRegistry, solverRegistry);
+
+        var actual = Assert.Throws<InvalidOperationException>(() =>
+            service.Calculate("input-from-test.xlsx", progress));
+
+        Assert.Same(expected, actual);
+        Assert.Same(input, solver.Input);
+        Assert.Collection(progress.Values,
+            item => Assert.Equal(ScheduleCalculationStage.ReadingWorkbook, item.Stage),
+            item => Assert.Equal(ScheduleCalculationStage.BuildingModel, item.Stage),
+            item => Assert.Equal(ScheduleCalculationStage.Solving, item.Stage));
+    }
+
     private sealed class RecordingReader(
         ScheduleInput input,
         string key = "basic-read",
-        Action? onRead = null) : IScheduleInputLoaderStrategy
+        Action? onRead = null,
+        Exception? exception = null) : IScheduleInputLoaderStrategy
     {
         public string Key => key;
         public string DisplayName => "Test reader";
@@ -130,11 +180,18 @@ public class ScheduleCalculationServiceTests
             ReadPath = filePath;
             Options = readerOptions;
             onRead?.Invoke();
+            if (exception is not null)
+            {
+                throw exception;
+            }
             return input;
         }
     }
 
-    private sealed class StubSolver(ScheduleResult result, string key = "basic-nurse-patient-solver") : ISolverConstraintsStrategy
+    private sealed class StubSolver(
+        ScheduleResult result,
+        string key = "basic-nurse-patient-solver",
+        Exception? exception = null) : ISolverConstraintsStrategy
     {
         public string Key => key;
         public string DisplayName => "Test solver";
@@ -143,6 +200,10 @@ public class ScheduleCalculationServiceTests
         public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
         {
             Input = input;
+            if (exception is not null)
+            {
+                throw exception;
+            }
             return result;
         }
     }
