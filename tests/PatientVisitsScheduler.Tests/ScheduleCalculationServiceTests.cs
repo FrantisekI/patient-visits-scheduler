@@ -197,7 +197,10 @@ public class ScheduleCalculationServiceTests
         public string DisplayName => "Test solver";
         public ScheduleInput? Input { get; private set; }
 
-        public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
+        public ScheduleResult Solve(
+            ScheduleInput input,
+            CancellationToken cancellationToken = default,
+            TimeSpan? maximumExecutionTime = null)
         {
             Input = input;
             if (exception is not null)

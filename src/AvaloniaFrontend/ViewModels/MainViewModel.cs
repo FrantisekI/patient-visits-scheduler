@@ -37,6 +37,17 @@ public partial class MainViewModel : ViewModelBase
     public IReadOnlyList<StrategyOption> SolvingStrategies { get; } = CreateOptions(
         new SolverStrategyRegistry().GetAll(), _ => []);
 
+    public IReadOnlyList<SolverTimeLimitOption> SolverTimeLimitOptions { get; } =
+    [
+        new(TimeSpan.FromSeconds(30), "0.5 min"),
+        new(TimeSpan.FromMinutes(1), "1 min"),
+        new(TimeSpan.FromMinutes(2), "2 min"),
+        new(TimeSpan.FromMinutes(4), "4 min"),
+        new(TimeSpan.FromMinutes(8), "8 min"),
+        new(TimeSpan.FromMinutes(16), "16 min"),
+        new(TimeSpan.FromMinutes(30), "30 min")
+    ];
+
     [ObservableProperty]
     private ViewModelBase _currentPage;
 
@@ -51,6 +62,9 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     private StrategyOption? _selectedSolvingStrategy;
+
+    [ObservableProperty]
+    private SolverTimeLimitOption? _selectedSolverTimeLimit;
 
     [ObservableProperty]
     private bool _isSettingsOpen;
@@ -69,6 +83,7 @@ public partial class MainViewModel : ViewModelBase
         _selectedInputStrategy = FindStrategy(InputStrategies, "basic-read");
         _selectedOutputStrategy = FindStrategy(OutputStrategies, "basic-dump");
         _selectedSolvingStrategy = FindStrategy(SolvingStrategies, "basic-nurse-patient-solver");
+        _selectedSolverTimeLimit = SolverTimeLimitOptions[3];
         _currentPage = new UploadViewModel(localizer);
     }
 

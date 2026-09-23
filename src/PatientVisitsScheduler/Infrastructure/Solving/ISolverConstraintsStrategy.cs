@@ -4,5 +4,9 @@ namespace PatientVisitsScheduler.Infrastructure.Solving;
 
 public interface ISolverConstraintsStrategy : IStrategyType
 {
-    ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default);
+    /// <summary>Solves with the supplied maximum execution time. A missing limit means two minutes.</summary>
+    ScheduleResult Solve(
+        ScheduleInput input,
+        CancellationToken cancellationToken = default,
+        TimeSpan? maximumExecutionTime = null);
 }

@@ -45,6 +45,9 @@
   <data name="SolvingStrategy" xml:space="preserve">
     <value>Řešení</value>
   </data>
+  <data name="SolverTimeLimit" xml:space="preserve">
+    <value>Časový limit</value>
+  </data>
   <data name="InputStrategyHint" xml:space="preserve">
     <value>Zvolte způsob načtení požadavků. Volba se uloží při spuštění výpočtu.</value>
   </data>
@@ -53,6 +56,9 @@
   </data>
   <data name="SolvingStrategyHint" xml:space="preserve">
     <value>Zvolte způsob řešení harmonogramu. Změna během výpočtu se projeví až při dalším spuštění.</value>
+  </data>
+  <data name="SolverTimeLimitHint" xml:space="preserve">
+    <value>Zvolte maximální dobu běhu SAT solveru. Změna během výpočtu se projeví až při dalším spuštění.</value>
   </data>
   <data name="UploadHeading" xml:space="preserve">
     <value>Sem přetáhněte týdenní tabulku s požadavky</value>

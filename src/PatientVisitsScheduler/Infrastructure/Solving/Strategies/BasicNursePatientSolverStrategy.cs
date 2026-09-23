@@ -1,5 +1,6 @@
 using Google.OrTools.Sat;
 using PatientVisitsScheduler.Data;
+using System.Globalization;
 
 namespace PatientVisitsScheduler.Infrastructure.Solving.Strategies;
 
@@ -13,7 +14,13 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     /// </summary>
     /// <param name="input">Constraints we want to satisfy</param>
     /// <param name="cancellationToken">A token that can stop an in-progress search.</param>
-    public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Calculates a schedule, stopping when cancelled or when the supplied CP-SAT time limit expires.
+    /// </summary>
+    public ScheduleResult Solve(
+        ScheduleInput input,
+        CancellationToken cancellationToken = default,
+        TimeSpan? maximumExecutionTime = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         cancellationToken.ThrowIfCancellationRequested();
@@ -37,6 +44,13 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         cancellationToken.ThrowIfCancellationRequested();
 
         CpSolver solver = new();
+        var timeLimit = maximumExecutionTime ?? TimeSpan.FromMinutes(2);
+        if (timeLimit <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maximumExecutionTime));
+        }
+
+        solver.StringParameters = $"max_time_in_seconds: {timeLimit.TotalSeconds.ToString(CultureInfo.InvariantCulture)}";
         var callback = new CancellableSolutionCallback(cancellationToken);
 
         // StopSearch is safe to request from the UI thread through this registration.

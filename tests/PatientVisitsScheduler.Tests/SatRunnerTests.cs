@@ -25,6 +25,7 @@ public class SatRunnerTests
         Assert.Same(expected, result);
         Assert.Same(input, strategy.ReceivedInput);
         Assert.Equal(cancellation.Token, strategy.ReceivedCancellationToken);
+        Assert.Equal(TimeSpan.FromMinutes(2), strategy.ReceivedMaximumExecutionTime);
         Assert.Equal(1, strategy.CallCount);
     }
 
@@ -273,12 +274,17 @@ public class SatRunnerTests
         public int CallCount { get; private set; }
         public ScheduleInput? ReceivedInput { get; private set; }
         public CancellationToken ReceivedCancellationToken { get; private set; }
+        public TimeSpan? ReceivedMaximumExecutionTime { get; private set; }
 
-        public ScheduleResult Solve(ScheduleInput input, CancellationToken cancellationToken = default)
+        public ScheduleResult Solve(
+            ScheduleInput input,
+            CancellationToken cancellationToken = default,
+            TimeSpan? maximumExecutionTime = null)
         {
             CallCount++;
             ReceivedInput = input;
             ReceivedCancellationToken = cancellationToken;
+            ReceivedMaximumExecutionTime = maximumExecutionTime;
             return result;
         }
     }

@@ -82,7 +82,8 @@ public partial class UploadView : UserControl
         var filePath = uploadViewModel.SelectedFilePath;
         if (!mainViewModel.IsSupportedBySelectedInputStrategy(filePath) ||
             mainViewModel.SelectedInputStrategy is not { } inputStrategy ||
-            mainViewModel.SelectedSolvingStrategy is not { } solvingStrategy)
+            mainViewModel.SelectedSolvingStrategy is not { } solvingStrategy ||
+            mainViewModel.SelectedSolverTimeLimit is not { } solverTimeLimit)
         {
             return;
         }
@@ -91,6 +92,7 @@ public partial class UploadView : UserControl
         // a setting while this calculation is running therefore affects only the next run.
         var inputStrategyKey = inputStrategy.Key;
         var solvingStrategyKey = solvingStrategy.Key;
+        var maximumSolverTime = solverTimeLimit.Duration;
         var calculationCancellation = mainViewModel.StartCalculation();
         
         mainViewModel.ShowSolverRunning();
@@ -104,7 +106,8 @@ public partial class UploadView : UserControl
                     progress,
                     calculationCancellation.Token,
                     inputStrategyKey,
-                    solvingStrategyKey));
+                    solvingStrategyKey,
+                    maximumSolverTime));
 
             if (!calculationCancellation.IsCancellationRequested)
             {

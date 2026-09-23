@@ -21,9 +21,16 @@ public class SatRunner
     /// <param name="input">Constraints the solver should satisfy.</param>
     /// <param name="cancellationToken">A token that can stop an in-progress search.</param>
     /// <param name="strategyKey">Unique identifier of strategy.</param>
-    public ScheduleResult Run(ScheduleInput input, CancellationToken cancellationToken = default, string strategyKey = "basic-nurse-patient-solver")
+    public ScheduleResult Run(
+        ScheduleInput input,
+        CancellationToken cancellationToken = default,
+        string strategyKey = "basic-nurse-patient-solver",
+        TimeSpan? maximumExecutionTime = null)
     {
         var solverConstraintsStrategy = SolverRegistry.GetStrategy(strategyKey);
-        return solverConstraintsStrategy.Solve(input, cancellationToken);
+        return solverConstraintsStrategy.Solve(
+            input,
+            cancellationToken,
+            maximumExecutionTime ?? TimeSpan.FromMinutes(2));
     }
 }

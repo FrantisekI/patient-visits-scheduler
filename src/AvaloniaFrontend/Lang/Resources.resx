@@ -45,6 +45,9 @@
   <data name="SolvingStrategy" xml:space="preserve">
     <value>Solving</value>
   </data>
+  <data name="SolverTimeLimit" xml:space="preserve">
+    <value>Time limit</value>
+  </data>
   <data name="InputStrategyHint" xml:space="preserve">
     <value>Choose how requirement data is read. This choice is captured when calculation starts.</value>
   </data>
@@ -53,6 +56,9 @@
   </data>
   <data name="SolvingStrategyHint" xml:space="preserve">
     <value>Choose how the schedule is solved. A change during a calculation applies to the next run.</value>
+  </data>
+  <data name="SolverTimeLimitHint" xml:space="preserve">
+    <value>Choose the maximum time the SAT solver may run. A change during a calculation applies to the next run.</value>
   </data>
   <data name="UploadHeading" xml:space="preserve">
     <value>Drop your weekly requirements file here</value>

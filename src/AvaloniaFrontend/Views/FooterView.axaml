@@ -126,6 +126,32 @@
                         </StackPanel>
                     </TabItem>
 
+                    <TabItem Header="{Binding L[SolverTimeLimit]}">
+                        <StackPanel Spacing="8" Margin="4,10,4,2">
+                            <TextBlock Text="{Binding L[SolverTimeLimitHint]}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <ListBox ItemsSource="{Binding SolverTimeLimitOptions}"
+                                     SelectedItem="{Binding SelectedSolverTimeLimit, Mode=TwoWay}"
+                                     MaxHeight="150"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Padding="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SolverTimeLimitOption">
+                                        <RadioButton GroupName="SolverTimeLimits"
+                                                     Content="{Binding DisplayName}"
+                                                     IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=TwoWay}"
+                                                     Padding="4" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </TabItem>
+
                     <TabItem Header="{Binding L[OutputStrategy]}">
                         <StackPanel Spacing="8" Margin="4,10,4,2">
                             <TextBlock Text="{Binding L[OutputStrategyHint]}"
