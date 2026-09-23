@@ -39,6 +39,20 @@ public readonly record struct PatientRequirements
 
     public PatientRequirements(string patientName, Time minVisitsTimePerWeek, int minVisitsCount, PatientId id)
     {
+        if (minVisitsCount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(minVisitsCount),
+                "Minimum visit count must be positive.");
+        }
+
+        if (minVisitsTimePerWeek.ToSlot() < minVisitsCount)
+        {
+            throw new ArgumentException(
+                "Weekly required time must provide at least one time slot for every minimum visit.",
+                nameof(minVisitsTimePerWeek));
+        }
+
         Id = id;
         PatientName = patientName;
         MinVisitsTimePerWeek = minVisitsTimePerWeek;
@@ -53,11 +67,15 @@ public readonly record struct PatientRequirements
         } while (Interlocked.CompareExchange(ref _nextId, id.Value + 1, currentNext) != currentNext);
     }
 
-    public Time GetRequiredVisitDuration() => GetOneVisitDuration() * MinVisitsCount;
+    /// <summary>
+    /// Gets the total care time required across all visits in the week.
+    /// </summary>
+    public Time GetRequiredVisitDuration() => MinVisitsTimePerWeek;
 
     /**
-     * TODO: currently we return every time the same duration, which doesn't satisfy the total required length.
-     * We should later return for some shifts longer and for some shorter duration to make up the time in total.
+     * This is the shortest permitted visit. When the weekly time is not divisible
+     * by the visit count, the solver gives the remaining visits one additional
+     * time slot so that all visit durations sum to the weekly requirement.
      */
     public Time GetOneVisitDuration() => MinVisitsTimePerWeek / MinVisitsCount;
 }

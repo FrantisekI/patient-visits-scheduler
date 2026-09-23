@@ -22,10 +22,12 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         var (isAssigned, patientShortfall) = CreateBoolVisitedVariables(model, input);
 
         // When nurse visits a patient:
-        var (nurseDailyIntervals, patientStarts, nurseOvertime, nurseWeeklyOvertime) = CreateNurseIntervalsVars(model, isAssigned, input);
+        var (nurseDailyIntervals, patientStarts, nurseOvertime, nurseWeeklyOvertime, patientCareShortfall) =
+            CreateNurseIntervalsVars(model, isAssigned, input);
 
         model.Minimize(
             LinearExpr.Sum(patientShortfall.Values) * 1000 +   // missed visits are expensive
+            LinearExpr.Sum(patientCareShortfall.Values) * 100 + // missing care time is also expensive
             LinearExpr.Sum(nurseOvertime.Values) * 1   +       // extra minutes are cheap
             LinearExpr.Sum(nurseWeeklyOvertime.Values) * 10    // extra weekly minutes are more expensive
         );
@@ -162,7 +164,8 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
     private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar> Intervals,
         Dictionary<(int Day, PatientId PatientId), IntVar> Starts,
         Dictionary<(int Day, NurseId NurseId), IntVar> NurseOvertime,
-        Dictionary<NurseId, IntVar> NurseWeeklyOvertime)
+        Dictionary<NurseId, IntVar> NurseWeeklyOvertime,
+        Dictionary<PatientId, IntVar> PatientCareShortfall)
         CreateNurseIntervalsVars(CpModel model, Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> isAssigned, ScheduleInput input)
     {
         var nurseDailyIntervals = new Dictionary<(int Day, NurseId NurseId, PatientId PatientId), IntervalVar>();
@@ -171,6 +174,7 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         // Create interval variables for each nurse-patient assignment on this 
         Dictionary<(int Day, NurseId NurseId), IntVar> nurseOvertime = new();
         Dictionary<NurseId, IntVar> nurseWeeklyOvertime = new();
+        Dictionary<PatientId, IntVar> patientCareShortfall = new();
         for (int day = 0; day < AppData.WorkDaysPerWeek; day++)
         {
             foreach (var patient in input.Patients)
@@ -189,7 +193,15 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
                     var isAssignedVar = isAssigned[key];
                     var durationVar = model.NewIntVar(0, AppData.NormalWorkingTimePerDay.ToSlot(), $"dur_d{day}_n{nurse.Id}_p{patient.Id}");
 
-                    model.Add(durationVar >= patient.GetOneVisitDuration().ToSlot()).OnlyEnforceIf(isAssignedVar);
+                    int totalSlots = patient.MinVisitsTimePerWeek.ToSlot();
+                    int baseDurationSlots = totalSlots / patient.MinVisitsCount;
+                    int longestDurationSlots = baseDurationSlots +
+                        (totalSlots % patient.MinVisitsCount == 0 ? 0 : 1);
+
+                    // Every visit takes either the base duration or one additional slot.
+                    // The total-duration constraint below decides exactly how many are longer.
+                    model.Add(durationVar >= baseDurationSlots).OnlyEnforceIf(isAssignedVar);
+                    model.Add(durationVar <= longestDurationSlots).OnlyEnforceIf(isAssignedVar);
 
                     model.Add(durationVar == 0).OnlyEnforceIf(isAssignedVar.Not());
 
@@ -254,6 +266,27 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
             }
         }
 
+        // Deliver the patient's complete weekly care time whenever possible. If the
+        // model must return a partial schedule, the shortfall is minimized and can
+        // be reported alongside the missed-visit count.
+        foreach (var patient in input.Patients)
+        {
+            var assignedDurationVars = new List<LinearExpr>();
+            for (int day = 0; day < AppData.WorkDaysPerWeek; day++)
+            {
+                foreach (var nurse in input.Nurses)
+                {
+                    assignedDurationVars.Add(
+                        nurseDailyIntervals[(day, nurse.Id, patient.Id)].SizeExpr());
+                }
+            }
+
+            int totalSlots = patient.MinVisitsTimePerWeek.ToSlot();
+            var careShortfall = model.NewIntVar(0, totalSlots, $"care_shortfall_p{patient.Id}");
+            patientCareShortfall[patient.Id] = careShortfall;
+            model.Add(LinearExpr.Sum(assignedDurationVars) + careShortfall == totalSlots);
+        }
+
 
 
         // Ensure no nurse exceeds their weekly work time limit       
@@ -274,7 +307,7 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
             model.Add(LinearExpr.Sum(activeDurationsWeek) <= nurse.WorkTimePerWeek.ToSlot() + weeklyOvertime);
         }
 
-        return (nurseDailyIntervals, patientStarts, nurseOvertime, nurseWeeklyOvertime);
+        return (nurseDailyIntervals, patientStarts, nurseOvertime, nurseWeeklyOvertime, patientCareShortfall);
     }
 
     private (Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> IsAssigned, Dictionary<PatientId, IntVar> PatientShortfall) CreateBoolVisitedVariables(CpModel model, ScheduleInput input)
@@ -305,9 +338,9 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
                 model.AddAtMostOne(dailyNursesForPatient);
                 weeklyVisitVars.AddRange(dailyNursesForPatient);
             }
-            // model.Add(LinearExpr.Sum(weeklyVisitVars) >= patient.MinVisitsCount);
             patientShortfall[patient.Id] = model.NewIntVar(0, patient.MinVisitsCount, $"shortfall_p{patient.Id}");
-            model.Add(LinearExpr.Sum(weeklyVisitVars) + patientShortfall[patient.Id] >= patient.MinVisitsCount);
+            // Equality prevents the solver from assigning more visits than requested.
+            model.Add(LinearExpr.Sum(weeklyVisitVars) + patientShortfall[patient.Id] == patient.MinVisitsCount);
         }
 
         return (isAssigned, patientShortfall);
