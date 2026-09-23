@@ -11,6 +11,8 @@ public class ExportStrategyRegistry: StrategyRegistry<IScheduleExportStrategy>
     {
         Register(new BasicDumpExportStrategy());
         Register(new MarkdownExportStrategy());
+        Register(new HtmlNurseTimelineExportStrategy());
+        Register(new ExcelNurseTimelineExportStrategy());
         Register(new SqliteScheduleWriter());
     }
 }
