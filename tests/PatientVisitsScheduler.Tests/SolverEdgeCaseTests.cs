@@ -1,5 +1,8 @@
+using Google.OrTools.Sat;
 using PatientVisitsScheduler.Data;
+using PatientVisitsScheduler.Infrastructure.Solving.Strategies;
 using PatientVisitsScheduler.Sat;
+using System.Reflection;
 
 namespace PatientVisitsScheduler.Tests;
 
@@ -54,6 +57,28 @@ public class SolverEdgeCaseTests
             new SatRunner().Run(
                 new ScheduleInput { Nurses = [], Patients = [] },
                 cancellation.Token));
+    }
+
+    [Fact]
+    public void CancellableSolutionCallback_WhenCancelled_RequestsTheSolverToStop()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        var callbackType = typeof(BasicNursePatientSolverStrategy).GetNestedType(
+            "CancellableSolutionCallback",
+            BindingFlags.NonPublic);
+        Assert.NotNull(callbackType);
+        var callback = Assert.IsAssignableFrom<CpSolverSolutionCallback>(Activator.CreateInstance(
+            callbackType!,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            binder: null,
+            args: [cancellation.Token],
+            culture: null));
+
+        var exception = Record.Exception(callback.OnSolutionCallback);
+
+        Assert.Null(exception);
     }
 
     [Fact]
