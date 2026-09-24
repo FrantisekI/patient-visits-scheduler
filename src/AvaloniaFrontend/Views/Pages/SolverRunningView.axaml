@@ -15,14 +15,17 @@
                    Foreground="{DynamicResource PrimaryTextBrush}"
                    HorizontalAlignment="Center" />
 
-        <Grid Width="52" Height="52" HorizontalAlignment="Center">
-            <Ellipse Stroke="#DCEBE4" StrokeThickness="7" />
-            <Ellipse x:Name="Spinner"
-                     Stroke="#7CA992"
-                     StrokeThickness="7"
-                     StrokeDashArray="4,16"
-                     StrokeLineCap="Round" />
-        </Grid>
+        <StackPanel Width="320" Spacing="8" HorizontalAlignment="Center">
+            <ProgressBar Minimum="0"
+                         Maximum="100"
+                         Value="{Binding ProgressPercent}"
+                         Height="12"
+                         Foreground="{DynamicResource PrimaryActionBrush}"
+                         Background="#DCEBE4" />
+            <TextBlock Text="{Binding ElapsedTimeLabel}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       HorizontalAlignment="Center" />
+        </StackPanel>
 
         <Button Click="CancelButton_OnClick"
                 Content="{Binding L[CancelCalculation]}"

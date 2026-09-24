@@ -122,11 +122,11 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Displays the indeterminate solver screen while a schedule is being calculated.
+    /// Displays the time-limit progress screen while a schedule is being calculated.
     /// </summary>
-    public void ShowSolverRunning()
+    public void ShowSolverRunning(TimeSpan solverTimeLimit)
     {
-        SetCurrentPage(new SolverRunningViewModel(L));
+        SetCurrentPage(new SolverRunningViewModel(L, solverTimeLimit));
     }
 
     /// <summary>

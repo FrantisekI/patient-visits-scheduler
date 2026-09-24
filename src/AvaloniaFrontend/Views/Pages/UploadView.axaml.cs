@@ -95,7 +95,7 @@ public partial class UploadView : UserControl
         var maximumSolverTime = solverTimeLimit.Duration;
         var calculationCancellation = mainViewModel.StartCalculation();
         
-        mainViewModel.ShowSolverRunning();
+        mainViewModel.ShowSolverRunning(maximumSolverTime);
 
         try
         {
