@@ -326,45 +326,6 @@ internal sealed class SqliteStorage : IScheduleStore
     };
 
     /// <summary>
-    /// Saves the scheduled visits into the database using a transaction.
-    /// </summary>
-    internal void SaveSchedule(IEnumerable<ScheduledVisit> visits)
-    {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
-        EnsureSchedulerSchema(connection);
-
-        using var transaction = connection.BeginTransaction();
-
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = @"
-            INSERT INTO scheduled_visits (day, nurse_id, patient_id, start_minutes, duration_minutes)
-            VALUES ($day, $nurseId, $patientId, $startMinutes, $durationMinutes);";
-
-        var pDay = command.Parameters.Add("$day", SqliteType.Integer);
-        var pNurseId = command.Parameters.Add("$nurseId", SqliteType.Integer);
-        var pPatientId = command.Parameters.Add("$patientId", SqliteType.Integer);
-        var pStartMinutes = command.Parameters.Add("$startMinutes", SqliteType.Integer);
-        var pDurationMinutes = command.Parameters.Add("$durationMinutes", SqliteType.Integer);
-
-        foreach (var visit in visits)
-        {
-            pDay.Value = visit.Day;
-            pNurseId.Value = visit.Nurse.Id.Value;
-            pPatientId.Value = visit.Patient.Id.Value;
-            pStartMinutes.Value = visit.StartTime.TotalMinutes;
-            pDurationMinutes.Value = visit.Duration.TotalMinutes;
-
-            command.ExecuteNonQuery();
-        }
-
-        transaction.Commit();
-    }
-
-    internal void SaveSchedule(ScheduleResult schedule) => SaveSchedule(schedule.Visits);
-
-    /// <summary>
     /// Replaces the currently exported schedule with <paramref name="schedule"/>.
     /// This is the SQLite equivalent of overwriting an exported worksheet: repeated
     /// exports do not accumulate stale visits.
