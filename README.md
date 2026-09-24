@@ -114,4 +114,6 @@ App doesn't store any data between runs and it isn't connected to the internet. 
 
 Current version of solver would be hard to change to require pauses for nurses after certain amount of work. (normally 30 minutes after 6 hours of work), this can be solved by using some more clever strategy for solving.
 
+While the application UI can switch languages, the error reporting is done only in 1 language (English), I haven't come up with a good way to include both multiple strategies reporting different errors and multiple languages which are stored inside dedicated resource files.
+
 

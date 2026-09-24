@@ -8,15 +8,26 @@ end-user guide; this document concentrates on the codebase.
 
 ## Prerequisites and commands
 
-The solution targets **.NET 10**, so an appropriate .NET 10 SDK is required.
-Normal build and test commands restore dependencies automatically. From the
-repository root:
+You need the .NET 10 SDK and C# to build and run the application.
+
+It also uses some NuGet packages:
+- Google.OrTools for the CP-SAT solver.
+- Avalonia for the desktop UI.
+- Microsoft.Data.Sqlite for SQLite database access.
+
+These dependencies are installed automatically by running:
+```sh
+dotnet restore src/src.sln
+```
+
+For convenience, the repository includes a `Makefile` with common commands:
 
 ```sh
 make build       # build src/src.sln
 make test        # run xUnit tests
 make run         # launch the Avalonia application
 make coverage    # create coveragereport/index.html (requires ReportGenerator)
+make avalonia    # generate Avalonia XAML code-behind files (requires Avalonia for .NET CLI) You need to specify LOCATION that represents where to store the generated files, e.g. LOCATION=cs make avalonia
 make publish     # make self-contained Windows and Linux bundles
 ```
 
@@ -54,31 +65,29 @@ ScheduleCalculationService / ScheduleFileManager
              +--> export registry -------> file/database
 ```
 
-`ScheduleInput` holds lists of `NurseRequirements` and
-`PatientRequirements`. A solver returns `ScheduleResult`: a feasibility flag,
-`ScheduledVisit` records, and user-facing `ScheduleIssue` warnings. Input,
-solver, and export implementations are selected by stable strategy keys rather
+- `ScheduleInput` holds lists of `NurseRequirements` and
+`PatientRequirements`. 
+- A solver returns `ScheduleResult`: a feasibility flag,
+`ScheduledVisit` records, and user-facing `ScheduleIssue` warnings. 
+- Input, solver, and export implementations are selected by stable strategy keys rather
 than being hard-coded into the UI.
 
 When the user calculates a schedule, `UploadView` captures the selected
 strategy keys and time limit, creates a cancellation token, and runs
-`ScheduleCalculationService.Calculate` in a background task. The service reads
+`ScheduleCalculationService.Calculate` in a background task. This task can be canceled by the user. The service reads
 the input through a loader strategy, invokes a solver via `SatRunner`, and
 returns the result to the UI. The results page can edit the source file when
-the export strategy supports it, or create a new file; exporting also runs in a
-background task.
+the export strategy supports it, or create a new file.
 
 ## Domain model and solver
 
-`AppData` contains the current scheduling constants: five workdays
-(Monday-Friday), 30-minute slots, a 07:00-18:00 working window, an eight-hour
-daily target, and 30 minutes of travel time between a nurse's visits. `Time`
-stores minutes and rounds values down to the 30-minute quantile. Prefer `Time`
-to raw minute integers in domain code.
+`AppData` contains the current scheduling constants: 
+- Trivial constants like how many days in a week, how many hours in a day
+- the most interesting for you would be time quantile determining to which precision the time is rounded - smaller quantile leads to longer solving times.
 
 Nurses have an ID, name, weekly working-time limit, and five availability
 flags. Patients have an ID, name, required weekly care time, and a minimum
-number of visits. IDs must be unique within their respective lists.
+number of visits. IDs must be unique within their respective lists. The IDs are strongly typed to make dictionary lookups in the solver safe.
 
 The built-in `BasicNursePatientSolverStrategy` builds a Google OR-Tools CP-SAT
 model. It creates optional intervals for nurse/patient/day assignments and
@@ -87,6 +96,8 @@ and shared start times for a patient's visits on a day. It models patient visit
 and care-time shortfalls and daily/weekly nurse overtime as penalized variables.
 The objective prioritizes missed visits, then missing care time, then overtime,
 so a constrained input can still return a useful schedule plus warnings.
+
+If you want to have different preferences, I would advice adding a new solver strategy instead of changing the existing one.
 
 The default solver time limit is two minutes. Cancellation is passed to CP-SAT
 through a callback and cancellation-token registration; a cancelled calculation
@@ -100,7 +111,7 @@ replace an existing implementation, which is useful in tests.
 
 ### Input strategies
 
-`IScheduleInputLoaderStrategy.Read` turns a file into `ScheduleInput`.
+`IScheduleInputLoaderStrategy.Read` parses constraints from a file into `ScheduleInput` object.
 `LoaderStrategyRegistry` currently registers:
 
 | Key | Format |
@@ -108,16 +119,16 @@ replace an existing implementation, which is useful in tests.
 | `basic-read` | `.xlsx` workbook with the basic nurse/patient tables |
 | `sqlite-read` | `.db`, `.sqlite`, or `.sqlite3` scheduler database |
 
-The Excel reader selects a requested worksheet or the final worksheet by
+The Excel reader selects a requested worksheet (currently the frontend does't support selecting a worksheet) or the final worksheet by
 default. It expects headers in row 1 and data from row 2:
 
-| Columns | Data |
-| --- | --- |
-| A-H | Nurse ID, name, weekly minutes, Monday-Friday availability |
-| J-M | Patient ID, name, required weekly minutes, minimum visit count |
+| A | B | C | D | E | F | G | H | I | J | K | L | M |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Id | Name | WeeklyMinutes | Mon | Tue | Wed | Thu | Fri | | Id | Name | TotalMinutes | MinVisits |
 
-IDs must be non-negative and unique; names and time/count fields are required.
-Availability accepts blank/`0`/`false`/`no`/`ne` for unavailable and
+- IDs must be non-negative and unique; 
+- names and time/count fields are required.
+- Availability accepts blank/`0`/`false`/`no`/`ne` for unavailable and
 `1`/`true`/`x`/`yes`/`ano` for available. Values are ultimately subject to the
 30-minute time-slot model.
 
@@ -144,15 +155,18 @@ current week's Monday.
 
 ### Adding a format or strategy
 
-For a new input format, implement `IScheduleInputLoaderStrategy`, validate the
-file, construct `ScheduleInput`, and register it in `LoaderStrategyRegistry`.
-For a new output format, implement `IScheduleExportStrategy`, specify which
+The intended location for strategies is [`src/PatientVisitsScheduler/Infrastructure`](../src/PatientVisitsScheduler/Infrastructure) in the nested folders find `Strategies` directory.
+
+If you want to introduce more variables to the constraints, you need to add them to the `ScheduleInput` class. Even if you don't use all of them, please dont remove any of the existing fields, because other strategies might use them.
+
+For a new **input** format, implement `IScheduleInputLoaderStrategy`, and register it in `LoaderStrategyRegistry` constructor.
+
+For a new **output** format, implement `IScheduleExportStrategy`, specify which
 existing-file extensions it can edit and its new-file extension if applicable,
-then register it in `ExportStrategyRegistry`. Add focused parsing or rendering
-tests and keep keys stable.
+then register it in `ExportStrategyRegistry`.
 
 To add a solver, implement `ISolverConstraintsStrategy`, respect the supplied
-time limit and cancellation token, return meaningful `ScheduleIssue` values,
+time limit and cancellation token (it is there not to have random infinite threads in user's system), return meaningful `ScheduleIssue` values,
 and register it in `SolverStrategyRegistry`.
 
 ## Frontend and localization
@@ -178,12 +192,9 @@ add a `LanguageOption` in `MainViewModel`, and translate every key.
 ## Testing and contribution checklist
 
 Tests cover the domain model, time quantization, registries, Excel/SQLite
-behavior, exporters, calculation service, and solver edge cases. Use a small
-fixture or a file under `test-data` for new format or regression tests.
+behavior, exporters, calculation service, and solver edge cases. For manual testing, there are few files in `test-data` directory which you can use by selecting them while running the application.
 
-Before submitting a change:
-
-- run `make build` and `make test`;
+- run `make test`;
 - manually exercise UI changes with `make run`;
 - add or update tests alongside behavior changes;
 - update the README for changed user behavior and this guide for changed
@@ -192,8 +203,11 @@ Before submitting a change:
 
 ## Current limitations
 
-Travel time is a global constant rather than a patient-specific matrix. Break
-constants exist in `AppData` but are not modelled as solver constraints. The
-solver covers Monday-Friday only, frontend settings are not persisted between
-runs, and the solver screen is indeterminate even though the calculation
-service has progress-stage types. These are suitable areas for future work.
+Travel time is a global constant rather than a patient-specific matrix. 
+
+Break constants exist in `AppData` but are not modelled as solver constraints With current design of solver, it would be hard to implement breaks. and they can be easily be done afterwards manually.
+
+The solver covers Monday-Friday only (this is a design choice).
+
+While the application UI can switch languages, the error reporting is done only in 1 language (English), I haven't come up with a good way to include both multiple strategies reporting different errors and multiple languages which are stored inside dedicated resource files.
+
