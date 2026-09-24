@@ -29,6 +29,8 @@ Download the bundled release for your operating system and extract it if it is a
 
 Run the application executable from the extracted bundle. On Windows, double-click `PatientVisitScheduler.exe`. On Linux, run the `PatientVisitScheduler` executable from a terminal or file manager. The main window opens on the input-file screen.
 
+For starters you can choose one of the example input files from the `test-data` directory and hit the **Calculate Schedule** button.
+
 ## User Interface
 
 The application uses a single main window with the following areas and screens:
