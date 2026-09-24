@@ -257,12 +257,13 @@ public class SatRunnerTests
         var runner = new SatRunner();
         var watch = System.Diagnostics.Stopwatch.StartNew();
         
-        var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients });
+        var status = runner.Run(new ScheduleInput { Nurses = nurses, Patients = patients }, maximumExecutionTime: TimeSpan.FromMilliseconds(20_000));
         
         watch.Stop();
         
         Assert.True(status.IsFeasible);
-        Assert.True(watch.ElapsedMilliseconds < 30000, $"Solver took too long: {watch.ElapsedMilliseconds} ms");
+        Assert.Empty(status.Issues);
+        Assert.True(watch.ElapsedMilliseconds < 30_000, $"Solver took too long: {watch.ElapsedMilliseconds} ms");
     }
 
     private static ScheduleInput CreateMinimalInput() => new()
