@@ -26,8 +26,13 @@ endif
 		-o "src/AvaloniaFrontend/$$control_directory"
 
 # Run the console application
-run:
+run-backend:
 	dotnet run --project src/PatientVisitsScheduler/PatientVisitsScheduler.csproj -- $(ARGS)
+
+run-frontend:
+	dotnet run --project src/AvaloniaFrontend/AvaloniaFrontend.csproj -- $(ARGS)
+
+run: run-frontend
 
 # Build the solution
 build:

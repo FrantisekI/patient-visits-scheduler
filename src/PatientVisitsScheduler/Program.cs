@@ -11,10 +11,10 @@ class Program
     static void Main(string[] args)
     {
         string? excelPath = null; //Console.ReadLine();
-        if (excelPath is null || excelPath == "")
+        while (excelPath is null || excelPath == "")
         {
             Console.WriteLine("Please enter a valid excel path.");
-            excelPath = "/home/zapotocf/Downloads/nurses_table.xlsx";
+            excelPath = Console.ReadLine();
         }
 
         var manager = new ScheduleFileManager(excelPath);
