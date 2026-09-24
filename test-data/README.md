@@ -18,6 +18,13 @@ same workbook and SQLite formats as the application.
   - Expected: a schedule with patient shortfall issues rather than a parser
     error.
 
+- `large-near-feasible-requirements.xlsx`
+  - 20 nurses and 70 patients, representing 140 one-hour visits.
+  - Expected: all patient visits are scheduled; the total weekly nurse capacity
+    is deliberately short by 30 minutes, so the result contains one nurse
+    weekly-overcapacity issue. This is useful for the loading, cancellation,
+    and results screens.
+
 - `valid-requirements.sqlite`
   - Choose **SQLite schedule input** and **SQLite scheduled visits**.
   - Expected: a feasible schedule; exporting to the source database writes its
