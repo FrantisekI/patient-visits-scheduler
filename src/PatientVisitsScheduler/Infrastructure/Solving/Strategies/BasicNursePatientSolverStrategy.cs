@@ -30,6 +30,7 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
         CpModel model = new CpModel();
         // Which nurse visits which patient:
         var (isAssigned, patientShortfall) = CreateBoolVisitedVariables(model, input);
+        var patientNurseRelationships = CreatePatientNurseRelationshipVariables(model, isAssigned, input);
 
         // When nurse visits a patient:
         var (nurseDailyIntervals, patientStarts, nurseOvertime, nurseWeeklyOvertime, patientCareShortfall) =
@@ -39,7 +40,8 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
             LinearExpr.Sum(patientShortfall.Values) * 1000 +   // missed visits are expensive
             LinearExpr.Sum(patientCareShortfall.Values) * 100 + // missing care time is also expensive
             LinearExpr.Sum(nurseOvertime.Values) * 1   +       // extra minutes are cheap
-            LinearExpr.Sum(nurseWeeklyOvertime.Values) * 10    // extra weekly minutes are more expensive
+            LinearExpr.Sum(nurseWeeklyOvertime.Values) * 10 +  // extra weekly minutes are more expensive
+            LinearExpr.Sum(patientNurseRelationships.Values) * 1 // each additional nurse reduces continuity of care
         );
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -173,6 +175,42 @@ public class BasicNursePatientSolverStrategy : ISolverConstraintsStrategy
                     nameof(input));
             }
         }
+    }
+
+    /// <summary>
+    /// Tracks whether a nurse visits a patient at least once during the week. These
+    /// variables let the objective prefer a patient's visits to be performed by one
+    /// main nurse instead of unnecessarily spreading them across several nurses.
+    /// </summary>
+    private static Dictionary<(NurseId NurseId, PatientId PatientId), BoolVar>
+        CreatePatientNurseRelationshipVariables(
+            CpModel model,
+            Dictionary<(int Day, NurseId NurseId, PatientId PatientId), BoolVar> isAssigned,
+            ScheduleInput input)
+    {
+        var relationships = new Dictionary<(NurseId NurseId, PatientId PatientId), BoolVar>();
+
+        foreach (var patient in input.Patients)
+        {
+            foreach (var nurse in input.Nurses)
+            {
+                var relationship = model.NewBoolVar($"nurse_{nurse.Id}_visits_patient_{patient.Id}");
+                relationships[(nurse.Id, patient.Id)] = relationship;
+
+                var weeklyAssignments = new List<LinearExpr>();
+                for (int day = 0; day < AppData.WorkDaysPerWeek; day++)
+                {
+                    var assignment = isAssigned[(day, nurse.Id, patient.Id)];
+                    weeklyAssignments.Add(assignment);
+                    model.AddImplication(assignment, relationship);
+                }
+
+                // A relationship is true only if the nurse actually has at least one visit.
+                model.Add(LinearExpr.Sum(weeklyAssignments) >= relationship);
+            }
+        }
+
+        return relationships;
     }
 
     /// <summary>

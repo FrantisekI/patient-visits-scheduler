@@ -137,6 +137,22 @@ public class SolverEdgeCaseTests
     }
 
     [Fact]
+    public void Run_MultipleWeeklyVisits_PrefersOneNurseForThePatient()
+    {
+        List<NurseRequirements> nurses =
+        [
+            new NurseRequirements("Ada", Time.FromHours(40)),
+            new NurseRequirements("Grace", Time.FromHours(40))
+        ];
+        var patient = new PatientRequirements("Ben", Time.FromHours(2), 2);
+
+        var result = Run(nurses, [patient]);
+
+        Assert.Equal(2, result.Visits.Count);
+        Assert.Single(result.Visits.Select(visit => visit.Nurse.Id).Distinct());
+    }
+
+    [Fact]
     public void Run_DuplicateNurseIds_RejectsAmbiguousSolverInput()
     {
         var sharedId = new NurseId(7000);
