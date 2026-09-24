@@ -53,6 +53,30 @@ public sealed class NurseTimelineExportStrategyTests : IDisposable
         Assert.Equal("Zoe", ada.Cell("A11").GetString());
     }
 
+    [Fact]
+    public void ExcelTimeline_Edit_UsesTheFirstAvailableSanitizedWorksheetName()
+    {
+        using (var workbook = new XLWorkbook())
+        {
+            workbook.Worksheets.Add("Team_Timeline").Cell("A1").Value = "Keep";
+            workbook.Worksheets.Add("Team_Timeline (2)").Cell("A1").Value = "Keep too";
+            workbook.SaveAs(_workbookPath);
+        }
+
+        new ExcelNurseTimelineExportStrategy().Edit(
+            _workbookPath,
+            CreateSchedule(),
+            new ExportOptions(new DateOnly(2026, 1, 5), "Team/Timeline"));
+
+        using var result = new XLWorkbook(_workbookPath);
+        Assert.Equal(3, result.Worksheets.Count);
+        Assert.Equal("Keep", result.Worksheet("Team_Timeline").Cell("A1").GetString());
+        Assert.Equal("Keep too", result.Worksheet("Team_Timeline (2)").Cell("A1").GetString());
+        var timeline = result.Worksheet("Team_Timeline (3)");
+        Assert.Equal("Nurse schedule timeline", timeline.Cell("A1").GetString());
+        Assert.Equal("Ada", timeline.Cell("A5").GetString());
+    }
+
     private static ScheduleResult CreateSchedule()
     {
         var ada = new NurseRequirements("Ada", Time.FromHours(40), [true, true, true, true, true], 1);
