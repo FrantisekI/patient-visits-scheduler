@@ -31,6 +31,7 @@
                 BorderThickness="0"
                 CornerRadius="7"
                 Padding="18,12"
+                HorizontalAlignment="Center"
                 HorizontalContentAlignment="Center" />
     </StackPanel>
 </UserControl>
